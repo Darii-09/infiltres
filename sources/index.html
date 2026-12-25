@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Infiltrés V2</title>
+<meta name="description" content="Qui ment ce soir ? Un jeu de mots secrets et d'infiltrés, de 3 à 20 joueurs.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%2307080a'/%3E%3Cpath d='M6 9h20v4H6zM6 15h14v4H6zM6 21h8v4H6z' fill='%23eceef1'/%3E%3Ccircle cx='23' cy='23' r='3.4' fill='%23ff434c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;800&amp;family=Barlow:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@500;600&amp;family=Saira+Stencil+One&amp;display=swap" rel="stylesheet">
+<script>
+(function () {
+  var a = null;
+  try { a = localStorage.getItem('infiltres2.ambiance'); } catch (e) {}
+  if (a !== 'jour' && a !== 'nuit') {
+    var t = document.documentElement.getAttribute('data-theme');
+    a = t === 'light' ? 'jour' : t === 'dark' ? 'nuit' : (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'jour' : 'nuit');
+  }
+  document.documentElement.setAttribute('data-ambiance', a);
+})();
+</script>
+<style>
+__CSS__</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="layer"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script id="data-paires" type="application/json">__PAIRES__</script>
+<script id="data-lieux" type="application/json">__LIEUX__</script>
+<script src="config.js"></script>
+<script>
+__APP__</script>
+<script>
+__ONLINE__</script>
+</body>
+</html>

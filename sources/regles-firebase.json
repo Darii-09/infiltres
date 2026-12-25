@@ -1,0 +1,37 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "parties": {
+      "$code": {
+        ".write": "auth != null && ((data.exists() && data.child('hote').val() === auth.uid) || ((!data.exists() || data.child('cree').val() < now - 43200000) && newData.child('hote').val() === auth.uid))",
+        ".validate": "$code.matches(/^[A-Z]{4}$/) && newData.hasChildren(['hote', 'cree'])",
+        "hote": { ".read": "auth != null", ".validate": "newData.isString() && newData.val() === auth.uid" },
+        "cree": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "pub": { ".read": "auth != null", ".validate": "newData.isString() && newData.val().length < 30000" },
+        "priv": {
+          "$uid": { ".read": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 500" }
+        },
+        "joueurs": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('parties').child($code).child('hote').exists()",
+            ".validate": "newData.hasChildren(['nom', 't'])",
+            "nom": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+            "en": { ".validate": "newData.isBoolean()" },
+            "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$autre": { ".validate": false }
+          }
+        },
+        "envois": {
+          ".read": "auth != null && root.child('parties').child($code).child('hote').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('parties').child($code).child('joueurs').child($uid).exists()",
+            ".validate": "newData.isString() && newData.val().length < 500"
+          }
+        },
+        "$autre": { ".validate": false }
+      }
+    }
+  }
+}

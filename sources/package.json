@@ -1,0 +1,7 @@
+{
+  "name": "infiltres",
+  "private": true,
+  "scripts": { "build": "python3 build.py" },
+  "dependencies": { "firebase": "13.5.0", "qrcode-generator": "2.0.4" },
+  "devDependencies": { "esbuild": "^0.25.0" }
+}
