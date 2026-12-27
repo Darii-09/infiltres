@@ -44,6 +44,46 @@
         },
         "$autre": { ".validate": false }
       }
+    },
+    "lg": {
+      "$code": {
+        ".write": "auth != null && ((data.exists() && data.child('hote').val() === auth.uid) || ((!data.exists() || data.child('cree').val() < now - 43200000) && newData.child('hote').val() === auth.uid))",
+        ".validate": "$code.matches(/^[A-Z]{5}$/) && newData.hasChildren(['hote', 'cree'])",
+        "hote": { ".read": "auth != null", ".validate": "newData.isString() && newData.val() === auth.uid" },
+        "cree": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "pub": { ".read": "auth != null", ".validate": "newData.isString() && newData.val().length < 60000" },
+        "priv": {
+          "$uid": { ".read": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 6000" }
+        },
+        "img": {
+          "$role": {
+            ".read": "auth != null && root.child('lg').child($code).child('joueurs').child(auth.uid).exists()",
+            ".validate": "$role.matches(/^[a-z]{1,20}$/) && newData.hasChildren(['i', 'd'])",
+            "i": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "d": { ".validate": "newData.isString() && newData.val().length < 400000" },
+            "$autre": { ".validate": false }
+          }
+        },
+        "joueurs": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('lg').child($code).child('hote').exists()",
+            ".validate": "newData.hasChildren(['nom', 't'])",
+            "nom": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+            "en": { ".validate": "newData.isBoolean()" },
+            "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$autre": { ".validate": false }
+          }
+        },
+        "envois": {
+          ".read": "auth != null && root.child('lg').child($code).child('hote').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('lg').child($code).child('joueurs').child($uid).exists()",
+            ".validate": "newData.isString() && newData.val().length < 500"
+          }
+        },
+        "$autre": { ".validate": false }
+      }
     }
   }
 }
