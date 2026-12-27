@@ -30,6 +30,18 @@
             ".validate": "newData.isString() && newData.val().length < 500"
           }
         },
+        "chat": {
+          ".read": "auth != null && root.child('parties').child($code).child('joueurs').child(auth.uid).exists()",
+          "$message": {
+            ".write": "auth != null && !data.exists() && newData.exists() && root.child('parties').child($code).child('joueurs').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['u', 'm', 't'])",
+            "u": { ".validate": "newData.val() === auth.uid" },
+            "m": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+            "k": { ".validate": "newData.isString() && newData.val().length <= 12" },
+            "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$autre": { ".validate": false }
+          }
+        },
         "$autre": { ".validate": false }
       }
     }

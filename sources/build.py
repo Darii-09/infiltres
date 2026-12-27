@@ -6,7 +6,7 @@ from pathlib import Path
 S = Path(__file__).resolve().parent
 D = S.parent
 h = (S / "index.html").read_text(encoding="utf-8")
-for cle, f in {"__CSS__": "style.css", "__PAIRES__": "paires.json", "__LIEUX__": "lieux.json", "__APP__": "app.js", "__ONLINE__": "online.js"}.items():
+for cle, f in {"__CSS__": "style.css", "__PAIRES__": "paires.json", "__LIEUX__": "lieux.json", "__APP__": "app.js", "__CHAT__": "chat.js", "__ONLINE__": "online.js"}.items():
     t = (S / f).read_text(encoding="utf-8")
     assert "</script" not in t.lower() and "</style" not in t.lower(), f
     assert h.count(cle) == 1, cle

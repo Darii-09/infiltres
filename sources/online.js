@@ -104,6 +104,7 @@ function entrer(role, code, nom, moi) {
       if (on) { if (OL.perdu) { OL.perdu = false; render(); } } else OL.attente = setTimeout(() => { if (OL === ici && !OL.connecte) { OL.perdu = true; render(); } }, 3000);
     }),
     fermee: garde(() => sortirEnLigne("L'hôte a fermé la partie.")),
+    chat: garde(surChat),
     hote: garde(v => { OL.hoteId = v; render(); }),
     joueurs: garde(surJoueurs),
     envois: garde(surEnvois),
@@ -119,7 +120,7 @@ const lireSur = t => { try { return JSON.parse(t); } catch (e) { return null; } 
 function sortirEnLigne(message) {
   if (OL.stop) OL.stop();
   if (OL.verrou) OL.verrou.release().catch(() => {});
-  OL = vide();
+  OL = vide(); videChat();
   ecrire(KEY_OL, null); ecrire(KEY_HOTE, null);
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   S = hydrate(loadLocal()); sanitize(); S.screen = 'accueil'; modal = null;
@@ -195,6 +196,7 @@ function recevoir(id, m) {
     tenterMot(String(m.mot.t).slice(0, 40));
     return true;
   }
+  if (g.phase === 'table' && recevoirIndice(g, id, m.indice)) return true;
   if (g.phase === 'table' || g.phase === 'debat') {
     const p = g.players.find(x => x.id === id);
     if (!m.espion || m.espion.id !== g.key + ':' + g.round || !p || !p.alive || p.role !== 'espion' || !LIEUX.includes(m.espion.l)) return false;
@@ -214,12 +216,14 @@ function makePub() {
   const g = S.screen === 'partie' ? S.game : null, st = S.settings;
   const pub = { v: 2, missions: S.missions, scores: classement(), phase: g ? g.phase : 'salon', roster: S.players.map(p => ({ id: p.id, name: p.name })) };
   if (!g) {
-    pub.reg = { jeu: st.jeu, mode: st.mode, vote: st.vote, chrono: st.jeu === 'espion' ? st.chronoE : st.chrono, roles: st.jeu === 'espion' ? { espion: st.nbE } : { undercover: st.nbU, mrwhite: st.nbMW } };
+    pub.reg = { ecrit: st.ecrit === 'oui', jeu: st.jeu, mode: st.mode, vote: st.vote, chrono: st.jeu === 'espion' ? st.chronoE : st.chrono, roles: st.jeu === 'espion' ? { espion: st.nbE } : { undercover: st.nbU, mrwhite: st.nbMW } };
     return pub;
   }
   const fin = g.phase === 'fin';
   const vue = p => Object.assign({ id: p.id, name: p.name, alive: p.alive }, !p.alive || fin ? { role: p.role } : {});
   Object.assign(pub, { key: g.key, wid: g.wid, jeu: g.jeu, mode: g.mode, mission: g.mission, round: g.round, starter: g.starter, fresh: g.fresh, players: g.players.map(vue), left: g.left.map(vue) });
+  if (g.ecrit) pub.ecrit = true;
+  if (avecIndices(g)) { pub.indices = indicesVisibles(g); pub.tour = tourDe(g); }
   if (g.dist) pub.dist = { id: g.dist.id, label: g.dist.label, queue: g.dist.queue, seen: g.dist.queue.filter(id => g.dist.seen[id]) };
   if (g.timer) pub.timer = { total: g.timer.total, fin: g.timer.endAt ? g.timer.endAt + Net.decalage() : null, reste: g.timer.endAt ? null : g.timer.remaining };
   if (g.vote) {
@@ -320,11 +324,12 @@ function vEnPartie() {
   const pub = hote ? makePub() : OL.pub, priv = monDossier();
   if (hote) publier(pub);
   if (!pub) return topbar() + attente('Connexion', 'On rejoint la partie…');
-  if (hote && S.screen === 'reglages') return topbar() + vReglages();
-  if (hote && S.screen === 'partie' && g.sub === 'gestion') return topbar() + vGestion(g);
+  const ch = chatActif(pub);
+  if (hote && S.screen === 'reglages') return topbar(false, ch) + vReglages();
+  if (hote && S.screen === 'partie' && g.sub === 'gestion') return topbar(false, ch) + vGestion(g);
   const f = { salon: voSalon, dist: voDist, table: voTable, debat: voDebat, vote: voVote, elim: voElim, mw: voMW, fin: voFin }[pub.phase];
   const corps = OL.sub === 'lieu' ? hChoixLieu('Tu te dévoiles', `<button class="back" data-act="ol-retour">${I.left} Retour</button>`) : f ? f(pub, priv, hote) : '';
-  return topbar(hote && S.screen === 'partie' && gestionPossible(g)) + bandeau(pub, hote) + corps;
+  return topbar(hote && S.screen === 'partie' && gestionPossible(g), ch) + bandeau(pub, hote) + corps;
 }
 function bandeau(pub, hote) {
   const dedans = pub.phase === 'salon' || pub.players.some(p => p.id === OL.uid);
@@ -360,7 +365,7 @@ function voSalon(pub, priv, hote) {
         <button class="icon sm" data-act="move" data-id="${esc(p.id)}" data-d="1" aria-label="Descendre ${esc(p.name)}" ${i === n - 1 ? 'disabled' : ''}>${I.down}</button>
         ${p.id === OL.uid ? '<span class="icon sm"></span>' : `<button class="icon sm danger" data-act="ol-renvoyer" data-id="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">${I.x}</button>`}` : ''}
       </span></li>`).join('');
-  const resume = r ? [esp ? "L'Espion" : 'Infiltrés', nomMode(r.jeu, r.mode), r.vote === 'secret' ? 'vote secret' : 'vote à voix haute', r.chrono ? `chrono ${fmt(r.chrono)}` : 'sans chrono'].join(' · ') : '';
+  const resume = r ? [esp ? "L'Espion" : 'Infiltrés', nomMode(r.jeu, r.mode), r.ecrit ? 'à distance, avec chat' : 'tous ensemble', r.vote === 'secret' ? 'vote secret' : 'vote à voix haute', r.chrono ? `chrono ${fmt(r.chrono)}` : 'sans chrono'].join(' · ') : '';
   return `<section class="screen">
     <div class="acces">
       <div><p class="eyebrow">Code de la partie</p><p class="code">${esc(OL.code)}</p></div>
@@ -371,6 +376,7 @@ function voSalon(pub, priv, hote) {
     <ol class="players">${rows}</ol>
     ${hote ? `<p class="hint">Si vous êtes ensemble, mettez la liste dans l'ordre où vous êtes assis.</p>` : ''}
     ${resume ? `<p class="note">${resume}</p>` : ''}
+    ${hDiscussion(pub)}
     ${sortie(hote)}
   </section>
   ${actions(hote ? `<button class="btn btn-ghost" data-act="goto" data-s="reglages">Réglages</button><button class="btn btn-primary" data-act="start" ${n < MINJ ? 'disabled' : ''}>${n < MINJ ? `Encore ${plural(MINJ - n, 'joueur', 'joueurs')}` : 'Lancer'}</button>`
@@ -414,12 +420,13 @@ function voTable(pub, priv, hote) {
   const esp = pub.jeu === 'espion', g = S.game;
   return `<section class="screen">
     <p class="eyebrow">Mission ${pub.mission} · Tour ${pub.round} · ${nomMode(pub.jeu, pub.mode)}</p>
-    ${hPremier(pub.jeu, pub.starter && nomDe(pub, pub.starter))}
+    ${pub.indices ? hTour(pub, hote) : hPremier(pub.jeu, pub.starter && nomDe(pub, pub.starter), pub.ecrit)}
     <div>${monBloc(pub, priv)}</div>
     ${hote && pub.fresh ? hFrais(pub.jeu) : ''}
     ${esp ? hEspion() : ''}
-    <h2 class="label">Le cercle · ${pub.players.filter(p => p.alive).length} en jeu</h2>
-    ${hCercle(pub.players, pub.starter, id => !joueurConnecte(id))}
+    <h2 class="label">${pub.indices ? 'Les indices' : 'Le cercle'} · ${pub.players.filter(p => p.alive).length} en jeu</h2>
+    ${hCercle(pub.players, pub.starter, id => !joueurConnecte(id), pub.indices, pub.indices ? pub.tour : undefined)}
+    ${hDiscussion(pub)}
     ${hote ? `<div class="tools ${esp ? '' : 'deux'}">${esp ? tLieux() : ''}
       <button class="tool" data-act="sub" data-sub="gestion">${I.users}<span>Joueurs</span></button>
       <button class="tool" data-act="stop">${I.flag}<span>Arrêter</span></button></div>`
@@ -432,10 +439,13 @@ function voDebat(pub, priv, hote) {
   return `<section class="screen center">
     ${hote ? `<button class="back" data-act="debat-back">${I.left} Retour</button>` : ''}
     <p class="eyebrow">${esp ? 'Questions' : 'Débat'} · Tour ${pub.round}</p>
-    ${hHorloge(t, pub.starter && nomDe(pub, pub.starter))}
+    ${hHorloge(t, !pub.indices && pub.starter && nomDe(pub, pub.starter))}
     ${hote ? hChronoBtns(t) : ''}
+    ${pub.ecrit ? `<div class="large gauche">${hDiscussion(pub)}</div>` : ''}
+    ${esp ? `<div class="large">${hEspion()}</div>` : ''}
+    ${pub.indices ? `<div class="large gauche"><h2 class="label">Les indices</h2>${hCercle(pub.players, null, id => !joueurConnecte(id), pub.indices, null)}</div>` : ''}
     <div class="large">${monBloc(pub, priv)}</div>
-    ${esp ? `<div class="large">${hEspion()}</div><div class="tools un large">${tLieux()}</div>` : ''}
+    ${esp ? `<div class="tools un large">${tLieux()}</div>` : ''}
   </section>
   ${hote ? actions('<button class="btn btn-primary" data-act="vote">Passer au vote</button>') : ''}`;
 }
@@ -453,7 +463,7 @@ function voVote(pub, priv, hote) {
       ${retour}
       <p class="eyebrow">Vote secret · Tour ${pub.round}${v.tie ? ` · Revote ${v.tie}` : ''}</p>
       <h1 class="title sm">Qui élimines&#8209;tu ?</h1>
-      <div class="vote-list">${choix.map(id => `<button class="vote-btn" data-act="ol-sel" data-id="${esc(id)}" ${pressed(sel === id)}><span>${esc(nomDe(pub, id))}</span><span class="x"></span></button>`).join('')}</div>
+      <div class="vote-list">${choix.map(id => `<button class="vote-btn" data-act="ol-sel" data-id="${esc(id)}" ${pressed(sel === id)}><span>${esc(nomDe(pub, id))}${hIndices(pub.indices, id)}</span><span class="x"></span></button>`).join('')}</div>
     </section>
     ${actions(`<button class="btn btn-primary" data-act="ol-voter" ${sel ? '' : 'disabled'}>${sel ? 'Voter contre ' + esc(nomDe(pub, sel)) : 'Choisis un joueur'}</button>`)}`;
   }
@@ -463,6 +473,7 @@ function voVote(pub, priv, hote) {
     <p class="eyebrow">Vote secret · Tour ${pub.round}</p>
     <h1 class="title sm">${faits.length}/${v.voters.length} ont voté</h1>
     ${hEtat(pub, v.voters, faits, 'A voté', 'Réfléchit')}
+    ${hDiscussion(pub)}
   </section>${hote ? actions(`<button class="btn btn-ghost" data-act="ol-clore" ${v.fait.length ? '' : 'disabled'}>Clore le vote maintenant</button>`) : ''}`;
 }
 function voElim(pub, priv, hote) {
@@ -496,13 +507,14 @@ function voFin(pub, priv, hote) {
       ${hote ? `<button class="tool" data-act="to-joueurs">${I.users}<span>Salon</span></button>
       <button class="tool" data-act="to-reglages">${I.refresh}<span>Réglages</span></button>` : ''}
     </div>
+    ${hDiscussion(pub)}
     ${hote ? '' : sortie(false)}
   </section>
   ${actions(hote ? `<button class="btn btn-primary" data-act="start" ${S.players.length < MINJ ? 'disabled' : ''}>Rejouer</button>` : '<button class="btn" disabled>En attente de l\'hôte</button>')}`;
 }
 function sigEnLigne() {
   const pub = enLigne() ? makePub() : OL.pub || {}, v = pub.vote || {}, g = S.game;
-  return ['ol', OL.role, enLigne() ? S.screen : '', enLigne() && g ? g.sub : '', pub.phase, pub.mission, pub.round, OL.sub, pub.dist && pub.dist.id, OL.ouvert, OL.envoi.vu, v.id, v.stage, v.tie, OL.envoi.vote && OL.envoi.vote.id, pub.mw && pub.mw.stage].join('/');
+  return ['ol', OL.role, enLigne() ? S.screen : '', enLigne() && g ? g.sub : '', pub.phase, pub.mission, pub.round, pub.tour === OL.uid, OL.sub, pub.dist && pub.dist.id, OL.ouvert, OL.envoi.vu, v.id, v.stage, v.tie, OL.envoi.vote && OL.envoi.vote.id, pub.mw && pub.mw.stage].join('/');
 }
 
 /* ───────── Actions ───────── */

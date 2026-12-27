@@ -49,12 +49,13 @@ const I = {
   right: SVG('<path d="m9 6 6 6-6 6"/>'),
   phone: SVG('<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'),
   phones: SVG('<rect x="2.5" y="5" width="8" height="15" rx="1.6"/><rect x="13.5" y="5" width="8" height="15" rx="1.6"/><path d="M6 17h1M17 17h1"/>'),
+  bulle: SVG('<path d="M4 5h16v11H10l-4.5 4V16H4z"/>'),
   share: SVG('<path d="M12 15V3M8 6.5 12 3l4 3.5M5 11v8a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-8"/>')
 };
 
 /* ───────── État ───────── */
 function defaultSettings() {
-  return { jeu: 'mots', mode: 'normal', vote: 'oral', mwOn: true, auto: true, nbU: 1, nbMW: 0, autoE: true, nbE: 1, chrono: 120, chronoE: 480, cats: [], diff: 'mix' };
+  return { jeu: 'mots', mode: 'normal', vote: 'oral', mwOn: true, auto: true, nbU: 1, nbMW: 0, autoE: true, nbE: 1, chrono: 120, chronoE: 480, cats: [], diff: 'mix', ecrit: 'oui' };
 }
 function defaultState() {
   return { v: 2, players: [], attente: [], scores: {}, missions: 0, settings: defaultSettings(), screen: 'accueil', view: null, game: null };
@@ -203,6 +204,7 @@ function startGame() {
   const g = {
     key: uid(), jeu: st.jeu, mode: st.mode, voteKind: st.vote, chrono: espion ? st.chronoE : st.chrono, round: 1, mission: S.missions,
     players: S.players.map(p => ({ id: p.id, name: p.name, role: role[p.id], word: null, alive: true })),
+    ecrit: enLigne() && st.ecrit === 'oui', indices: [],
     left: [], toLeave: [], needRound: false, pair, history: [pair], fresh: true, starter: null,
     phase: 'dist', dist: null, sub: null, revoirId: null, claimId: null, vote: null, timer: null, lastElim: null, mw: null, result: null
   };
@@ -239,6 +241,7 @@ function newPair() {
   const p = tirer(g.jeu, old.key);
   vues.delete(old.key);
   g.pair = p; g.history[g.history.length - 1] = p;
+  g.indices = (g.indices || []).filter(x => x.r !== g.round);
   giveWords(g);
   beginDist(alive(g).map(x => x.id), g.jeu === 'espion' ? 'Nouveau lieu' : 'Nouvelle paire', 'round');
   render();
@@ -385,6 +388,8 @@ function updateClock() {
   const rem = remaining(t);
   const el = document.getElementById('clock');
   if (el) el.textContent = fmt(Math.ceil(rem / 1000));
+  const petit = document.getElementById('chat-clock');
+  if (petit) petit.textContent = fmt(Math.ceil(rem / 1000));
   const ring = document.getElementById('ring');
   if (ring) ring.style.strokeDashoffset = String(100 * (1 - rem / t.total));
   if (rem > 0 || t.rang) return;
@@ -394,12 +399,14 @@ function updateClock() {
 }
 
 /* ───────── Rendu ───────── */
-function topbar(gestion) {
+const MENU = /^\/infiltres\//.test(location.pathname) ? '../' : '';   // le menu « La Table », quand le site est à sa place
+function topbar(gestion, chat) {
   const nuit = document.documentElement.getAttribute('data-ambiance') === 'nuit';
   return `<header class="top">
     <p class="logo">INFILTRÉ<b>S</b></p>
     <nav class="top-actions" aria-label="Menu">
       ${gestion ? `<button class="icon" data-act="sub" data-sub="gestion" aria-label="Ajouter ou retirer un joueur">${I.users}</button>` : ''}
+      ${chat ? `<button class="icon chat-b" data-act="chat-ouvrir" aria-label="Ouvrir la discussion">${I.bulle}<span class="bulle" data-chat-n hidden></span></button>` : ''}
       <button class="icon" data-act="view" data-v="scores" aria-label="Scores de la soirée">${I.trophy}</button>
       <button class="icon" data-act="view" data-v="regles" aria-label="Règles du jeu">${I.help}</button>
       <button class="icon" data-act="ambiance" aria-label="${nuit ? 'Passer en ambiance jour' : 'Passer en ambiance nuit'}">${nuit ? I.sun : I.moon}</button>
@@ -417,6 +424,7 @@ function vAccueil() {
   const n = S.players.length;
   const carte = (act, extra, icone, titre, desc) => `<button class="opt carte" data-act="${act}" ${extra}><span class="ico">${icone}</span><span><strong>${titre}</strong><span class="d">${desc}</span></span>${I.right}</button>`;
   return `<section class="screen">
+    ${MENU ? `<a class="back" href="${MENU}">${I.left} La Table</a>` : ''}
     <div class="hero">
       <p class="eyebrow">De 3 à 20 agents</p>
       <h1 class="title">Qui ment<br>ce soir ?</h1>
@@ -535,6 +543,12 @@ function vReglages() {
       ${auto ? `<p class="hint">Répartition conseillée pour ${n} joueurs. Au maximum ${plural(max, 'intrus', 'intrus')}, pour garder plus de Civils.</p>` : `<button class="link" data-act="auto">Revenir à la répartition conseillée</button>`}
     </div>
 
+    ${ol ? `<div class="group">
+      <h2 class="label">Où êtes-vous ?</h2>
+      ${seg('ecrit', [['oui', 'À distance'], ['non', 'Ensemble']])}
+      <p class="hint">${st.ecrit === 'non' ? 'Vous êtes dans la même pièce : tout se dit à voix haute, sans chat.' : espion ? 'Vous posez vos questions et répondez dans le chat.' : 'Chacun écrit son indice à son tour, puis vous discutez dans le chat.'}</p>
+    </div>` : ''}
+
     <div class="group">
       <h2 class="label">Vote</h2>
       ${seg('vote', [['oral', 'À voix haute'], ['secret', 'Secret']])}
@@ -591,19 +605,20 @@ function vDist(g) {
   ${actions(`<button class="btn btn-primary" data-act="hide-next">${k < tot ? 'Cacher et passer' : 'Cacher et commencer'}</button>`)}`;
 }
 /* Morceaux partagés entre le jeu sur un téléphone et le jeu en ligne */
-function hCercle(players, starter, horsLigne) {
+function hCercle(players, starter, horsLigne, indices, tour) {
   return `<ol class="circle">${players.map((p, i) => {
     const tag = !p.alive ? `<span class="tag ${p.role}">${ROLE[p.role] || ''}</span>`
       : horsLigne && horsLigne(p.id) ? '<span class="tag wait">Hors ligne</span>'
-      : p.id === starter ? '<span class="tag first">Commence</span>' : '';
-    return `<li class="crow ${p.alive ? '' : 'out'}"><span class="pnum">${pad2(i + 1)}</span><span class="pname">${esc(p.name)}</span>${tag}</li>`;
+      : tour ? (p.id === tour ? '<span class="tag first">Écrit</span>' : '')
+      : p.id === starter && tour === undefined ? '<span class="tag first">Commence</span>' : '';
+    return `<li class="crow ${p.alive ? '' : 'out'}"><span class="pnum">${pad2(i + 1)}</span><span class="pname">${esc(p.name)}${indices ? hIndices(indices, p.id) : ''}</span>${tag}</li>`;
   }).join('')}</ol>`;
 }
-function hPremier(jeu, nom) {
+function hPremier(jeu, nom, ecrit) {
   return `<div class="starter">
       <p class="label">${jeu === 'espion' ? 'Premier à questionner' : 'Premier à parler'}</p>
       <p class="starter-name">${nom ? esc(nom) : '—'}</p>
-      <p class="hint">${jeu === 'espion' ? 'Pose une question sur le lieu à la personne de ton choix. Celui qui répond pose la question suivante.' : "Puis on suit l'ordre du cercle. Chacun dit un mot ou une courte phrase sur son mot secret."}</p>
+      <p class="hint">${jeu === 'espion' ? `Pose une question sur le lieu à la personne de ton choix${ecrit ? ', dans le chat' : ''}. Celui qui répond pose la question suivante.` : "Puis on suit l'ordre du cercle. Chacun dit un mot ou une courte phrase sur son mot secret."}</p>
     </div>`;
 }
 const hEspion = () => `<div class="fresh"><p>L'espion peut se dévoiler et deviner le lieu à tout moment.</p><button class="btn btn-ghost sm" data-act="spy-claim">${I.pin} Deviner</button></div>`;
@@ -669,7 +684,7 @@ function vVoteOral(g) {
     <p class="eyebrow">Vote à voix haute · Tour ${g.round}${v.tie ? ` · Revote ${v.tie}` : ''}</p>
     <h1 class="title sm">${v.tie ? 'Revote' : 'Qui est éliminé ?'}</h1>
     <p class="lede">${v.tie ? 'Votez à nouveau, seulement entre ces joueurs, puis touchez celui qui a le plus de voix.' : 'Votez à voix haute, puis touchez le joueur qui a le plus de voix.'}</p>
-    <div class="vote-list">${cands.map(p => `<button class="vote-btn" data-act="vote-pick" data-id="${p.id}"><span>${esc(p.name)}</span><span class="x"></span></button>`).join('')}</div>
+    <div class="vote-list">${cands.map(p => `<button class="vote-btn" data-act="vote-pick" data-id="${p.id}"><span>${esc(p.name)}${g.ecrit ? hIndices(indicesVisibles(g), p.id) : ''}</span><span class="x"></span></button>`).join('')}</div>
   </section>
   ${actions(`<button class="btn btn-ghost" data-act="tie-open">Égalité</button>${v.tie ? `<button class="btn btn-ghost" data-act="tie-random">Tirage au sort</button>` : ''}`)}`;
 }
@@ -916,6 +931,8 @@ function vRegles() {
     <section><h3>Après une élimination</h3>
       <ul><li><strong>Normal</strong> : les mêmes mots, ou le même lieu, toute la partie.</li>
       <li><strong>Changeant</strong> : de nouveaux mots ou un nouveau lieu pour tout le monde, mais les rôles restent les mêmes.</li></ul></section>
+    <section><h3>À distance</h3>
+      <p>En ligne, chacun écrit son indice à son tour et les indices restent affichés à côté des noms. Le chat sert à débattre. Impossible d'y écrire son mot secret, et les éliminés lisent sans écrire jusqu'à la fin de la mission.</p></section>
     <section><h3>Points</h3>
       <p>Chaque membre de l'équipe gagnante marque : Civil +2, Undercover, Mr. White et Espion +5.</p></section>
   </div>`;
@@ -980,6 +997,7 @@ function render() {
   const sig = screenSig();
   if (sig !== lastSig) { window.scrollTo(0, 0); lastSig = sig; }
   if (focusNext) { const el = document.getElementById(focusNext); if (el) el.focus(); focusNext = null; }
+  majChat(OL.role ? (enLigne() ? makePub() : OL.pub) : null);
   const t = chronoEnCours();
   if (t && t.endAt) { if (!tick) tick = setInterval(updateClock, 250); } else stopTick();
   save();
@@ -1238,6 +1256,7 @@ const A = {
       if (!ol) S.players = [];
       S.scores = {}; S.missions = 0; S.game = null; S.view = null; S.screen = ol ? 'salon' : 'joueurs';
       if (paires) remettre('tout');
+      if (ol) Net.viderChat(OL.code).catch(() => {});
       fixRoles(); render();
       toast(paires ? 'Nouvelle soirée. Tous les mots et les lieux sont de nouveau en jeu.' : 'Nouvelle soirée.');
     };

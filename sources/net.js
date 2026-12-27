@@ -1,7 +1,7 @@
 // Liaison avec Firebase. Le reste du site ne connaît que ces fonctions (window.Net).
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence, signInAnonymously, connectAuthEmulator } from 'firebase/auth';
-import { getDatabase, connectDatabaseEmulator, ref, get, set, update, remove, onValue, onDisconnect, serverTimestamp } from 'firebase/database';
+import { getDatabase, connectDatabaseEmulator, ref, get, set, push, query, limitToLast, update, remove, onValue, onDisconnect, serverTimestamp } from 'firebase/database';
 import qrcode from 'qrcode-generator';
 
 const LETTRES = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -59,6 +59,7 @@ export function ecouter(code, hote, cb) {
   });
   suivre(p(code, 'hote'), v => { if (v === null) cb.fermee(); else cb.hote(v); });
   suivre(p(code, 'joueurs'), v => cb.joueurs(v || {}));
+  suivre(query(p(code, 'chat'), limitToLast(150)), v => cb.chat(v || {}));
   if (hote) suivre(p(code, 'envois'), v => cb.envois(v || {}));
   else {
     suivre(p(code, 'pub'), v => cb.pub(v));
@@ -70,6 +71,8 @@ export function ecouter(code, hote, cb) {
 export const publier = (code, maj) => update(p(code), maj);
 export const rafraichir = code => set(p(code, 'cree'), serverTimestamp());
 export const envoyer = (code, texte) => set(p(code, 'envois/' + uid), texte);
+export const message = (code, m, k) => push(p(code, 'chat'), { u: uid, m, k, t: serverTimestamp() });
+export const viderChat = code => remove(p(code, 'chat'));
 export const retirer = (code, id) => update(p(code), { ['joueurs/' + id]: null, ['priv/' + id]: null, ['envois/' + id]: null });
 export async function quitter(code) {
   await onDisconnect(p(code, 'joueurs/' + uid + '/en')).cancel();

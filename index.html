@@ -395,6 +395,48 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .qr { flex: none; width: 118px; height: 118px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: #fff; }
 .qr svg { display: block; width: 100%; height: 100%; }
 
+/* Indices écrits et discussion */
+a.back { text-decoration: none; }
+.starter.moi { border-left-color: var(--stamp); }
+.starter-name.petit { font-size: clamp(34px, 10vw, 48px); }
+.pname .indice, .vote-btn .indice { display: block; margin-top: 3px; font: 500 16.5px/1.3 var(--f-body); text-transform: none; letter-spacing: 0; color: var(--ink); }
+.crow .indice { padding-bottom: 8px; } .crow:has(.indice) { padding-top: 8px; }
+.crow.out .indice { color: var(--muted); }
+.vote-btn .indice { color: var(--muted); font-size: 15.5px; }
+.vote-btn:has(.indice) { padding-top: 11px; padding-bottom: 11px; }
+.gauche { text-align: left; }
+.gauche > .label { margin-bottom: 10px; }
+.disc { display: flex; flex-direction: column; gap: 10px; }
+.apercu { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.apercu p { margin: 0; font-size: 15.5px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.apercu b { font-weight: 600; } .apercu .rien { color: var(--muted); }
+.chat-b { position: relative; }
+.bulle { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--stamp); color: #fff; font: 600 11.5px/18px var(--f-body); text-align: center; }
+:root[data-ambiance="nuit"] .bulle { color: #0b0d10; }
+.bulle[hidden] { display: none; }
+html.fige, html.fige body { overflow: hidden; }
+.chat { position: fixed; top: 0; left: 0; right: 0; height: 100%; z-index: 25; background: var(--bg); }
+.chat[hidden], .chat [hidden] { display: none; }
+.chat-in { max-width: 560px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; padding-top: var(--safe-t); }
+.chat-h { display: flex; align-items: center; gap: 12px; padding: 10px var(--pad); border-bottom: 1px solid var(--line); }
+.chat-h h2 { flex: 1; margin: 0; font: 800 28px/1 var(--f-display); text-transform: uppercase; }
+.chat-clock { font: 700 24px/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.chat-e { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px var(--pad); background: var(--surface-2); border-bottom: 1px solid var(--line); font-weight: 600; }
+.chat-i { display: flex; flex-wrap: wrap; gap: 4px 14px; max-height: 24%; overflow-y: auto; padding: 10px var(--pad); border-bottom: 1px solid var(--line); font-size: 15px; }
+.chat-i b { font: 600 16px/1.2 var(--f-display); text-transform: uppercase; letter-spacing: .02em; color: var(--muted); }
+.chat-i .out { text-decoration: line-through; color: var(--muted); }
+.chat-l { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; list-style: none; margin: 0; padding: 14px var(--pad); display: flex; flex-direction: column; gap: 6px; }
+.chat-l > :first-child { margin-top: auto; }
+.chat-l .sep { align-self: center; padding: 8px 0 4px; font: 600 11.5px/1.3 var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.msg { max-width: 84%; align-self: flex-start; }
+.msg .qui { display: block; margin: 6px 0 2px; font: 600 15px/1.2 var(--f-display); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.msg p { margin: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 4px 12px 12px 12px; background: var(--surface); overflow-wrap: anywhere; }
+.msg.moi { align-self: flex-end; }
+.msg.moi p { border-color: var(--ink); border-radius: 12px 4px 12px 12px; background: var(--ink); color: var(--bg); }
+.chat .err { margin: 0; padding: 0 var(--pad) 8px; }
+.chat-f { padding: 10px var(--pad) calc(var(--safe-b) + 12px); border-top: 1px solid var(--line); }
+.chat-x { margin: 0; padding: 14px var(--pad) calc(var(--safe-b) + 16px); border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
 }
@@ -402,6 +444,25 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 </head>
 <body>
 <div id="app"></div>
+<div id="chat" class="chat" role="dialog" aria-modal="true" aria-labelledby="chat-titre" hidden>
+  <div class="chat-in">
+    <header class="chat-h">
+      <h2 id="chat-titre">Discussion</h2>
+      <span class="chat-clock" id="chat-clock" hidden></span>
+      <button class="icon" data-act="chat-fermer" aria-label="Fermer la discussion"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div class="chat-e" id="chat-etape" hidden><span></span><button class="btn btn-primary sm" data-act="chat-fermer"></button></div>
+    <div class="chat-i" id="chat-indices" hidden></div>
+    <ol class="chat-l" id="chat-liste" aria-live="polite"></ol>
+    <p class="err" id="chat-err" role="alert"></p>
+    <form class="add chat-f" id="chat-form" data-form="chat" autocomplete="off">
+      <label class="sr" for="chat-m">Ton message</label>
+      <input class="field" id="chat-m" name="m" maxlength="300" placeholder="Ton message" enterkeyhint="send">
+      <button class="btn btn-primary btn-add">Envoyer</button>
+    </form>
+    <p class="chat-x" id="chat-mort" hidden>Tu es éliminé : tu peux lire, mais plus écrire jusqu'à la fin de la mission.</p>
+  </div>
+</div>
 <div id="layer"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script id="data-paires" type="application/json">{"cats":["Cuisine","Animaux","Maison & objets","Lieux & voyages","Transports","Métiers & personnages","Sports & loisirs","Nature & sciences","Pop culture","Tech & internet","Culture générale","Corps & mode","Divers"],"pairs":[[0,"fraise","framboise",1],[0,"fraise","cerise",0],[0,"cerise","framboise",1],[0,"pomme","poire",1],[0,"orange","clémentine",1],[0,"orange","pamplemousse",0],[0,"citron","citron vert",1],[0,"banane","mangue",0],[0,"ananas","noix de coco",0],[0,"pastèque","melon",1],[0,"pêche","abricot",1],[0,"raisin","myrtille",0],[0,"kiwi","avocat",0],[0,"mûre","myrtille",1],[0,"prune","cerise",0],[0,"figue","datte",1],[0,"grenade","litchi",0],[0,"tomate","poivron",0],[0,"carotte","navet",0],[0,"pomme de terre","patate douce",1],[0,"courgette","concombre",1],[0,"brocoli","chou-fleur",1],[0,"salade","épinards",0],[0,"oignon","ail",1],[0,"champignon","truffe",0],[0,"maïs","petits pois",0],[0,"haricot vert","asperge",0],[0,"citrouille","courge",1],[0,"radis","betterave",0],[0,"poireau","céleri",0],[0,"olive","cornichon",0],[0,"pizza","calzone",1],[0,"pizza","burger",0],[0,"pizza","quiche",0],[0,"burger","hot-dog",0],[0,"burger","sandwich",0],[0,"sandwich","wrap",1],[0,"tacos","burrito",1],[0,"kebab","shawarma",1],[0,"sushi","maki",1],[0,"sushi","sashimi",1],[0,"ramen","pho",1],[0,"pâtes","riz",0],[0,"spaghetti","lasagnes",0],[0,"spaghetti","nouilles",1],[0,"riz","quinoa",0],[0,"riz","couscous",1],[0,"couscous","paella",0],[0,"lentilles","haricots",1],[0,"pois chiches","lentilles",1],[0,"frites","chips",0],[0,"frites","poutine",0],[0,"nachos","chips",1],[0,"guacamole","salsa",1],[0,"houmous","guacamole",0],[0,"croissant","pain au chocolat",1],[0,"croissant","brioche",0],[0,"baguette","pain de mie",0],[0,"pain","biscotte",0],[0,"crêpe","gaufre",1],[0,"crêpe","pancake",1],[0,"gaufre","beignet",0],[0,"beignet","donut",1],[0,"churros","beignet",1],[0,"muffin","cupcake",1],[0,"cookie","brownie",0],[0,"gâteau","tarte",0],[0,"biscuit","gâteau",0],[0,"madeleine","cookie",0],[0,"pain d'épices","biscuit",0],[0,"gâteau au chocolat","fondant",1],[0,"tarte aux pommes","crumble",1],[0,"cheesecake","tarte au citron",0],[0,"macaron","meringue",0],[0,"éclair","chou à la crème",1],[0,"tiramisu","mousse au chocolat",0],[0,"mousse au chocolat","crème au chocolat",1],[0,"flan","crème brûlée",1],[0,"gelée","pudding",1],[0,"glace","sorbet",1],[0,"glace","yaourt glacé",1],[0,"chocolat","caramel",0],[0,"chocolat noir","chocolat au lait",1],[0,"bonbon","chewing-gum",0],[0,"guimauve","bonbon",0],[0,"sucette","barbe à papa",0],[0,"barbe à papa","pomme d'amour",0],[0,"barre chocolatée","barre de céréales",1],[0,"miel","confiture",0],[0,"confiture","Nutella",0],[0,"sirop d'érable","miel",1],[0,"beurre","margarine",1],[0,"beurre","crème",0],[0,"fromage","yaourt",0],[0,"camembert","brie",1],[0,"mozzarella","burrata",1],[0,"cheddar","mozzarella",0],[0,"lait","crème",0],[0,"lait","milkshake",0],[0,"œuf","omelette",0],[0,"omelette","œufs brouillés",1],[0,"bacon","jambon",1],[0,"jambon","saucisson",0],[0,"saucisse","merguez",1],[0,"steak","côtelette",0],[0,"poulet","dinde",1],[0,"poulet","canard",0],[0,"bœuf","porc",0],[0,"nuggets","tenders",1],[0,"saumon","thon",1],[0,"crevette","homard",0],[0,"homard","crabe",1],[0,"moule","huître",1],[0,"calamar","poulpe",1],[0,"soupe","bouillon",1],[0,"soupe","velouté",1],[0,"soupe","ragoût",0],[0,"salade","taboulé",0],[0,"fondue","raclette",1],[0,"quiche","tarte salée",1],[0,"croque-monsieur","panini",1],[0,"hot-dog","corn-dog",1],[0,"bretzel","bagel",0],[0,"bagel","donut",0],[0,"pancake","pain perdu",0],[0,"pain perdu","brioche",0],[0,"ketchup","mayonnaise",0],[0,"ketchup","sauce barbecue",1],[0,"moutarde","mayonnaise",0],[0,"sel","poivre",0],[0,"sucre","sel",0],[0,"sucre","miel",0],[0,"vinaigre","huile",0],[0,"cannelle","vanille",0],[0,"basilic","persil",1],[0,"menthe","basilic",0],[0,"piment","poivre",0],[0,"popcorn","chips",0],[0,"cacahuète","noisette",1],[0,"amande","noix",1],[0,"pistache","cacahuète",0],[0,"céréales","muesli",1],[0,"porridge","céréales",0],[0,"café","thé",0],[0,"café","chocolat chaud",0],[0,"café","boisson énergisante",0],[0,"expresso","cappuccino",1],[0,"latte","cappuccino",1],[0,"thé","tisane",1],[0,"thé vert","thé noir",1],[0,"jus d'orange","jus de pomme",1],[0,"smoothie","jus de fruits",0],[0,"milkshake","smoothie",1],[0,"limonade","soda",0],[0,"Coca-Cola","Pepsi",1],[0,"Coca-Cola","Fanta",0],[0,"eau","eau gazeuse",1],[0,"bière","vin",0],[0,"vin rouge","vin blanc",1],[0,"champagne","vin mousseux",1],[0,"cidre","bière",0],[0,"cocktail","mocktail",1],[0,"mojito","piña colada",0],[0,"whisky","rhum",0],[0,"vodka","tequila",0],[0,"petit-déjeuner","brunch",1],[0,"déjeuner","dîner",1],[0,"goûter","dessert",0],[0,"apéritif","entrée",1],[0,"buffet","pique-nique",0],[0,"barbecue","pique-nique",0],[0,"restaurant","fast-food",0],[0,"cantine","restaurant",0],[0,"recette","menu",0],[1,"chat","chien",0],[1,"chat","tigre",0],[1,"chat","lapin",0],[1,"chaton","chiot",0],[1,"lion","tigre",1],[1,"lion","guépard",0],[1,"lion","hyène",0],[1,"guépard","léopard",1],[1,"léopard","jaguar",1],[1,"panthère","léopard",1],[1,"tigre","panthère",0],[1,"loup","renard",1],[1,"loup","chien",0],[1,"husky","loup",0],[1,"renard","chat",0],[1,"hyène","loup",0],[1,"ours","panda",0],[1,"ours","loup",0],[1,"ours polaire","pingouin",0],[1,"pingouin","manchot",1],[1,"panda","koala",0],[1,"koala","paresseux",1],[1,"kangourou","koala",0],[1,"singe","gorille",1],[1,"gorille","chimpanzé",1],[1,"éléphant","rhinocéros",0],[1,"éléphant","mammouth",1],[1,"rhinocéros","hippopotame",1],[1,"girafe","zèbre",0],[1,"zèbre","cheval",1],[1,"cheval","âne",1],[1,"âne","mulet",1],[1,"cheval","poney",1],[1,"vache","taureau",1],[1,"vache","chèvre",0],[1,"vache","cochon",0],[1,"mouton","chèvre",1],[1,"mouton","lama",0],[1,"lama","alpaga",1],[1,"chameau","dromadaire",1],[1,"cochon","sanglier",1],[1,"lapin","lièvre",1],[1,"lapin","hamster",0],[1,"hamster","cochon d'Inde",1],[1,"souris","rat",1],[1,"souris","hamster",0],[1,"taupe","souris",0],[1,"écureuil","raton laveur",0],[1,"raton laveur","blaireau",0],[1,"castor","loutre",1],[1,"loutre","phoque",0],[1,"phoque","otarie",1],[1,"morse","phoque",1],[1,"hérisson","porc-épic",1],[1,"cerf","élan",1],[1,"cerf","chevreuil",1],[1,"cerf","renne",0],[1,"élan","renne",1],[1,"dauphin","baleine",0],[1,"dauphin","orque",1],[1,"baleine","requin",0],[1,"requin","orque",0],[1,"requin","piranha",0],[1,"narval","licorne",0],[1,"poisson rouge","poisson clown",1],[1,"saumon","truite",1],[1,"anguille","serpent",0],[1,"méduse","pieuvre",0],[1,"pieuvre","calamar",1],[1,"étoile de mer","oursin",0],[1,"hippocampe","crevette",0],[1,"tortue","escargot",0],[1,"tortue","crocodile",0],[1,"crocodile","alligator",1],[1,"serpent","lézard",0],[1,"lézard","caméléon",1],[1,"lézard","iguane",1],[1,"grenouille","crapaud",1],[1,"aigle","faucon",1],[1,"aigle","vautour",0],[1,"hibou","chouette",1],[1,"perroquet","perruche",1],[1,"corbeau","pie",1],[1,"pigeon","colombe",1],[1,"moineau","pigeon",0],[1,"canard","oie",1],[1,"oie","cygne",1],[1,"poule","coq",1],[1,"poule","dinde",0],[1,"poussin","caneton",1],[1,"autruche","émeu",1],[1,"flamant rose","paon",0],[1,"chauve-souris","hibou",0],[1,"papillon","mite",1],[1,"papillon","libellule",0],[1,"chenille","papillon",0],[1,"abeille","guêpe",1],[1,"abeille","bourdon",1],[1,"fourmi","termite",1],[1,"araignée","scorpion",0],[1,"moustique","mouche",1],[1,"coccinelle","scarabée",1],[1,"escargot","limace",1],[1,"ver de terre","chenille",0],[1,"sauterelle","criquet",1],[1,"labrador","golden retriever",1],[1,"caniche","chihuahua",0],[1,"dinosaure","dragon",0],[1,"T-rex","vélociraptor",1],[1,"dragon","licorne",0],[1,"licorne","pégase",1],[2,"canapé","fauteuil",1],[2,"lit","canapé",0],[2,"lit","hamac",0],[2,"chaise","tabouret",1],[2,"table","bureau",1],[2,"armoire","commode",1],[2,"étagère","bibliothèque",1],[2,"lampe","bougie",0],[2,"lampe","lampadaire",1],[2,"miroir","fenêtre",0],[2,"fenêtre","porte",0],[2,"porte","portail",1],[2,"rideau","store",1],[2,"tapis","moquette",1],[2,"oreiller","coussin",1],[2,"couverture","couette",1],[2,"réveil","montre",0],[2,"horloge","montre",1],[2,"télévision","ordinateur",0],[2,"télévision","projecteur",0],[2,"télécommande","manette",1],[2,"frigo","congélateur",1],[2,"four","micro-ondes",0],[2,"four","barbecue",0],[2,"grille-pain","micro-ondes",0],[2,"cafetière","bouilloire",1],[2,"lave-vaisselle","lave-linge",1],[2,"lave-linge","sèche-linge",1],[2,"aspirateur","balai",1],[2,"tondeuse","aspirateur",0],[2,"balai","serpillière",1],[2,"éponge","torchon",0],[2,"poubelle","bac de recyclage",1],[2,"fourchette","cuillère",1],[2,"fourchette","baguettes",0],[2,"couteau","ciseaux",0],[2,"assiette","bol",1],[2,"verre","tasse",1],[2,"tasse","mug",1],[2,"casserole","poêle",1],[2,"bouteille","gourde",1],[2,"sac","valise",0],[2,"sac à dos","sac à main",1],[2,"valise","sac de voyage",1],[2,"parapluie","imperméable",0],[2,"clé","cadenas",0],[2,"clé","badge",0],[2,"cadenas","coffre-fort",0],[2,"portefeuille","porte-monnaie",1],[2,"stylo","crayon",1],[2,"crayon","feutre",1],[2,"gomme","taille-crayon",0],[2,"cahier","carnet",1],[2,"livre","magazine",0],[2,"journal","magazine",1],[2,"règle","équerre",1],[2,"colle","scotch",1],[2,"agrafeuse","trombone",0],[2,"cartable","trousse",0],[2,"cadre","tableau",1],[2,"tableau","affiche",0],[2,"allumette","briquet",1],[2,"brosse à dents","dentifrice",0],[2,"brosse","peigne",1],[2,"shampoing","savon",0],[2,"savon","gel douche",1],[2,"serviette","peignoir",1],[2,"baignoire","douche",1],[2,"toilettes","lavabo",0],[2,"lavabo","évier",1],[2,"robinet","douche",0],[2,"parfum","déodorant",1],[2,"rouge à lèvres","vernis à ongles",0],[2,"lunettes","lunettes de soleil",1],[2,"lunettes","lentilles",1],[2,"montre","bracelet",0],[2,"bague","bracelet",1],[2,"collier","bracelet",1],[2,"ventilateur","climatiseur",1],[2,"radiateur","cheminée",1],[2,"cheminée","feu de camp",0],[2,"escalier","ascenseur",0],[2,"ascenseur","escalator",1],[2,"balcon","terrasse",1],[2,"jardin","parc",0],[2,"garage","cave",1],[2,"grenier","cave",0],[2,"cuisine","salle à manger",1],[2,"chambre","salon",0],[2,"salle de bain","toilettes",1],[2,"maison","appartement",1],[2,"maison","cabane",0],[2,"cabane","tente",0],[2,"tente","caravane",0],[2,"château","palais",1],[2,"château","manoir",1],[2,"marteau","tournevis",0],[2,"clou","vis",1],[2,"perceuse","tournevis",1],[2,"scie","hache",1],[2,"échelle","escabeau",1],[2,"pelle","râteau",1],[2,"arrosoir","tuyau d'arrosage",1],[2,"seau","bassine",1],[2,"corde","chaîne",0],[2,"jouet","peluche",0],[2,"peluche","poupée",1],[2,"poupée","figurine",0],[2,"Lego","Playmobil",1],[2,"puzzle","Lego",0],[2,"boîte","carton",1],[2,"enveloppe","colis",0],[2,"timbre","autocollant",0],[2,"lettre","carte postale",1],[2,"pile","batterie",1],[2,"ampoule","bougie",0],[2,"interrupteur","prise",1],[2,"rallonge","multiprise",1],[2,"radio","enceinte",1],[2,"calendrier","agenda",1],[2,"post-it","carnet",0],[2,"cintre","porte-manteau",1],[2,"sonnette","interphone",1],[2,"boîte aux lettres","sonnette",0],[2,"aimant","boussole",0],[2,"loupe","jumelles",0],[2,"jumelles","télescope",1],[2,"télescope","microscope",0],[2,"appareil photo","caméra",1],[3,"plage","piscine",0],[3,"plage","lac",0],[3,"désert","plage",0],[3,"mer","océan",1],[3,"lac","étang",1],[3,"rivière","fleuve",1],[3,"cascade","fontaine",0],[3,"montagne","colline",1],[3,"montagne","volcan",0],[3,"forêt","jungle",1],[3,"jungle","savane",0],[3,"île","presqu'île",1],[3,"grotte","tunnel",0],[3,"ville","village",0],[3,"village","camping",0],[3,"école","université",1],[3,"école primaire","maternelle",1],[3,"hôpital","clinique",1],[3,"hôpital","pharmacie",0],[3,"bibliothèque","librairie",1],[3,"musée","galerie d'art",1],[3,"musée","zoo",0],[3,"zoo","aquarium",0],[3,"aquarium","piscine",0],[3,"cinéma","théâtre",1],[3,"théâtre","opéra",1],[3,"concert","festival",1],[3,"boîte de nuit","bar",1],[3,"bar","café",1],[3,"boulangerie","pâtisserie",1],[3,"supermarché","épicerie",1],[3,"centre commercial","marché",0],[3,"marché","brocante",0],[3,"église","chapelle",1],[3,"gare","aéroport",0],[3,"aéroport","port",0],[3,"station de métro","arrêt de bus",1],[3,"autoroute","route",1],[3,"pont","tunnel",0],[3,"rond-point","carrefour",1],[3,"parking","garage",1],[3,"stade","gymnase",1],[3,"stade","arène",1],[3,"parc d'attractions","fête foraine",1],[3,"fête foraine","cirque",0],[3,"cirque","zoo",0],[3,"camping","hôtel",0],[3,"hôtel","auberge",1],[3,"hôtel","motel",1],[3,"chalet","cabane",1],[3,"igloo","tente",0],[3,"phare","tour",0],[3,"tour","gratte-ciel",1],[3,"gratte-ciel","immeuble",1],[3,"ferme","ranch",1],[3,"moulin","phare",0],[3,"château","forteresse",1],[3,"pyramide","temple",0],[3,"station de ski","station balnéaire",1],[3,"Paris","Londres",0],[3,"Londres","New York",0],[3,"New York","Los Angeles",0],[3,"Rome","Venise",1],[3,"Venise","Amsterdam",0],[3,"Tokyo","Séoul",1],[3,"Las Vegas","Monaco",0],[3,"Hollywood","Las Vegas",0],[3,"France","Italie",0],[3,"Italie","Espagne",1],[3,"Espagne","Portugal",1],[3,"Mexique","Espagne",0],[3,"Japon","Chine",1],[3,"Chine","Inde",0],[3,"Brésil","Argentine",1],[3,"Égypte","Grèce",0],[3,"Grèce","Italie",0],[3,"Australie","Nouvelle-Zélande",1],[3,"Canada","États-Unis",0],[3,"Antarctique","Arctique",1],[3,"Sahara","Amazonie",0],[3,"Hawaï","Tahiti",1],[3,"Alpes","Himalaya",1],[3,"Everest","Kilimandjaro",1],[3,"chutes du Niagara","Grand Canyon",0],[3,"Amazone","Nil",1],[3,"Atlantique","Pacifique",1],[3,"Méditerranée","Caraïbes",0],[3,"croisière","safari",0],[3,"voyage","vacances",1],[3,"passeport","carte d'identité",1],[3,"billet d'avion","billet de train",1],[3,"carte","GPS",0],[3,"boussole","carte",0],[3,"souvenir","carte postale",0],[3,"touriste","voyageur",1],[3,"douane","frontière",1],[4,"voiture","camion",0],[4,"voiture","moto",0],[4,"moto","scooter",1],[4,"moto","quad",0],[4,"scooter","trottinette",0],[4,"trottinette","skateboard",1],[4,"vélo","trottinette",0],[4,"vélo","moto",0],[4,"vélo","vélo électrique",1],[4,"bus","tramway",1],[4,"tramway","métro",1],[4,"métro","train",1],[4,"train","TGV",1],[4,"avion","hélicoptère",0],[4,"avion","planeur",1],[4,"hélicoptère","drone",0],[4,"avion","fusée",0],[4,"fusée","navette spatiale",1],[4,"bateau","sous-marin",0],[4,"bateau","voilier",1],[4,"voilier","yacht",1],[4,"paquebot","ferry",1],[4,"porte-avions","paquebot",0],[4,"canoë","kayak",1],[4,"kayak","paddle",1],[4,"jet-ski","pédalo",0],[4,"pédalo","barque",1],[4,"taxi","Uber",1],[4,"taxi","limousine",0],[4,"ambulance","camion de pompiers",0],[4,"voiture de police","ambulance",0],[4,"tracteur","camion",0],[4,"bulldozer","grue",0],[4,"grue","pelleteuse",1],[4,"montgolfière","dirigeable",1],[4,"parachute","parapente",1],[4,"téléphérique","télésiège",1],[4,"calèche","carrosse",1],[4,"roller","patins à glace",1],[4,"skateboard","snowboard",0],[4,"luge","traîneau",1],[4,"caravane","camping-car",1],[4,"voiture électrique","voiture hybride",1],[5,"médecin","infirmier",1],[5,"médecin","dentiste",0],[5,"vétérinaire","médecin",0],[5,"pompier","policier",0],[5,"policier","détective",0],[5,"détective","espion",1],[5,"ninja","espion",0],[5,"soldat","chevalier",0],[5,"chevalier","samouraï",1],[5,"samouraï","ninja",1],[5,"pirate","viking",1],[5,"viking","gladiateur",0],[5,"cowboy","shérif",1],[5,"roi","empereur",1],[5,"roi","président",0],[5,"prince","chevalier",0],[5,"princesse","reine",1],[5,"sorcier","magicien",1],[5,"magicien","clown",0],[5,"clown","mime",1],[5,"sorcière","fée",0],[5,"fée","ange",0],[5,"ange","démon",0],[5,"vampire","loup-garou",0],[5,"vampire","zombie",0],[5,"zombie","momie",1],[5,"fantôme","zombie",0],[5,"alien","robot",0],[5,"robot","cyborg",1],[5,"super-héros","super-vilain",0],[5,"chef cuisinier","pâtissier",1],[5,"boulanger","pâtissier",1],[5,"serveur","barman",1],[5,"caissier","vendeur",1],[5,"professeur","directeur",0],[5,"professeur","coach",0],[5,"avocat","juge",1],[5,"juge","arbitre",0],[5,"arbitre","coach",0],[5,"pilote","astronaute",0],[5,"pilote d'avion","hôtesse de l'air",1],[5,"capitaine","matelot",1],[5,"plombier","électricien",1],[5,"architecte","ingénieur",1],[5,"maçon","charpentier",1],[5,"jardinier","fermier",1],[5,"fermier","berger",0],[5,"pêcheur","chasseur",0],[5,"facteur","livreur",1],[5,"journaliste","écrivain",1],[5,"écrivain","poète",1],[5,"peintre","sculpteur",1],[5,"photographe","caméraman",1],[5,"acteur","chanteur",0],[5,"chanteur","rappeur",1],[5,"DJ","musicien",0],[5,"danseur","acrobate",0],[5,"youtubeur","influenceur",1],[5,"streamer","youtubeur",1],[5,"scientifique","inventeur",1],[5,"chimiste","alchimiste",0],[5,"coiffeur","barbier",1],[5,"maquilleur","coiffeur",0],[5,"banquier","comptable",1],[5,"secrétaire","assistant",1],[5,"voisin","colocataire",0],[5,"ami","meilleur ami",1],[5,"garde du corps","vigile",1],[5,"sauveteur","maître-nageur",1],[5,"chirurgien","boucher",0],[5,"boucher","poissonnier",1],[6,"football","rugby",0],[6,"football","football américain",1],[6,"rugby","football américain",1],[6,"basket","volley",0],[6,"volley","beach-volley",1],[6,"handball","basket",0],[6,"tennis","badminton",0],[6,"tennis","ping-pong",1],[6,"badminton","ping-pong",0],[6,"golf","minigolf",1],[6,"hockey","hockey sur gazon",1],[6,"hockey","curling",0],[6,"baseball","cricket",1],[6,"natation","plongée",0],[6,"plongée","apnée",1],[6,"surf","bodyboard",1],[6,"surf","ski nautique",0],[6,"ski","snowboard",1],[6,"ski","luge",0],[6,"patinage","roller",0],[6,"patinage artistique","danse",0],[6,"boxe","karaté",0],[6,"karaté","judo",1],[6,"judo","lutte",1],[6,"boxe","MMA",1],[6,"escrime","tir à l'arc",0],[6,"tir à l'arc","fléchettes",0],[6,"fléchettes","bowling",0],[6,"bowling","pétanque",0],[6,"pétanque","curling",0],[6,"billard","bowling",0],[6,"course à pied","vélo",0],[6,"marathon","triathlon",1],[6,"cyclisme","VTT",1],[6,"escalade","randonnée",0],[6,"randonnée","camping",0],[6,"yoga","pilates",1],[6,"yoga","méditation",1],[6,"musculation","CrossFit",1],[6,"gymnastique","acrobatie",1],[6,"danse","zumba",1],[6,"salsa","tango",1],[6,"hip-hop","breakdance",1],[6,"équitation","rodéo",0],[6,"parachutisme","saut à l'élastique",1],[6,"pêche","chasse",0],[6,"échecs","dames",1],[6,"Monopoly","Scrabble",0],[6,"Uno","poker",0],[6,"poker","blackjack",1],[6,"cartes","dés",0],[6,"dés","dominos",0],[6,"puzzle","mots croisés",0],[6,"mots croisés","sudoku",1],[6,"karaoké","concert",0],[6,"jeu vidéo","jeu de société",0],[6,"peinture","dessin",1],[6,"dessin","coloriage",1],[6,"photo","vidéo",0],[6,"lecture","écriture",0],[6,"tricot","couture",1],[6,"jardinage","bricolage",0],[6,"cuisine","pâtisserie",1],[6,"Jeux olympiques","Coupe du monde",1],[6,"médaille d'or","trophée",0],[6,"but","panier",0],[6,"penalty","coup franc",1],[6,"supporter","joueur",0],[6,"match","tournoi",1],[6,"frisbee","boomerang",0],[6,"cerf-volant","frisbee",0],[6,"trampoline","balançoire",0],[6,"balançoire","toboggan",1],[6,"toboggan","tyrolienne",0],[6,"montagnes russes","grande roue",0],[6,"autos tamponneuses","karting",1],[6,"karting","Formule 1",1],[6,"Formule 1","rallye",1],[6,"skateboard","roller",0],[6,"tapis de course","vélo d'appartement",1],[6,"sauna","hammam",1],[6,"spa","massage",0],[7,"soleil","lune",0],[7,"lune","étoile",0],[7,"étoile","planète",0],[7,"étoile filante","comète",1],[7,"comète","météorite",1],[7,"Terre","Mars",0],[7,"Mars","Jupiter",1],[7,"galaxie","univers",1],[7,"trou noir","galaxie",0],[7,"pluie","neige",0],[7,"neige","grêle",1],[7,"pluie","orage",1],[7,"orage","tempête",1],[7,"tempête","ouragan",1],[7,"ouragan","tornade",1],[7,"séisme","tsunami",0],[7,"vague","tsunami",1],[7,"marée","vague",1],[7,"volcan","geyser",0],[7,"lave","magma",1],[7,"éclair","tonnerre",1],[7,"arc-en-ciel","aurore boréale",0],[7,"brouillard","nuage",1],[7,"nuage","fumée",0],[7,"fumée","vapeur",1],[7,"vent","brise",1],[7,"glace","neige",0],[7,"glacier","iceberg",1],[7,"iceberg","banquise",1],[7,"sable","terre",0],[7,"pierre","rocher",1],[7,"diamant","cristal",1],[7,"perle","diamant",0],[7,"or","argent",1],[7,"argent","bronze",1],[7,"cuivre","bronze",1],[7,"fer","acier",1],[7,"rubis","émeraude",1],[7,"arbre","buisson",0],[7,"sapin","pin",1],[7,"chêne","érable",1],[7,"palmier","cocotier",1],[7,"cactus","aloe vera",1],[7,"rose","tulipe",1],[7,"tulipe","jonquille",1],[7,"tournesol","marguerite",1],[7,"marguerite","pâquerette",1],[7,"lavande","lilas",1],[7,"feuille","pétale",0],[7,"graine","pépin",1],[7,"herbe","gazon",1],[7,"algue","corail",1],[7,"oxygène","hydrogène",1],[7,"atome","molécule",1],[7,"bactérie","virus",1],[7,"gravité","magnétisme",0],[7,"dinosaure","fossile",0],[7,"fossile","squelette",0],[7,"printemps","automne",0],[7,"été","hiver",0],[7,"lever du soleil","coucher du soleil",1],[7,"aube","crépuscule",1],[7,"jour","nuit",0],[7,"midi","minuit",0],[7,"oasis","mirage",0],[7,"nid","terrier",0],[7,"toile d'araignée","filet",0],[7,"feu","braise",1],[7,"cendre","poussière",1],[7,"recyclage","compost",1],[7,"éolienne","panneau solaire",1],[7,"pétrole","charbon",1],[8,"Harry Potter","Le Seigneur des anneaux",0],[8,"Game of Thrones","Le Seigneur des anneaux",1],[8,"Gandalf","Dumbledore",1],[8,"Dark Vador","Voldemort",0],[8,"baguette magique","chapeau de sorcier",0],[8,"Star Wars","Star Trek",1],[8,"sabre laser","épée",0],[8,"Batman","Superman",0],[8,"Batman","Iron Man",0],[8,"Spider-Man","Iron Man",0],[8,"Hulk","Shrek",0],[8,"Marvel","DC",1],[8,"James Bond","Sherlock Holmes",0],[8,"Sherlock Holmes","Scooby-Doo",0],[8,"Indiana Jones","Lara Croft",1],[8,"Mickey","Donald",1],[8,"Mickey","Bugs Bunny",0],[8,"Garfield","Snoopy",1],[8,"Le Roi Lion","Le Livre de la jungle",1],[8,"Mowgli","Tarzan",1],[8,"La Reine des neiges","Raiponce",1],[8,"Cendrillon","Blanche-Neige",1],[8,"Blanche-Neige","La Belle au bois dormant",1],[8,"La Petite Sirène","Pocahontas",0],[8,"Aladdin","Pinocchio",0],[8,"Pinocchio","Peter Pan",0],[8,"Peter Pan","Robin des Bois",0],[8,"Le Petit Prince","Alice au pays des merveilles",0],[8,"Alice au pays des merveilles","Le Magicien d'Oz",1],[8,"Winnie l'ourson","Paddington",1],[8,"Toy Story","Cars",1],[8,"Shrek","Le Chat potté",1],[8,"Nemo","Dory",1],[8,"Pixar","Disney",1],[8,"Minions","Schtroumpfs",0],[8,"Les Simpson","Bob l'éponge",0],[8,"Bob l'éponge","Patrick",1],[8,"Astérix","Tintin",1],[8,"Dragon Ball","Naruto",1],[8,"Naruto","One Piece",1],[8,"manga","bande dessinée",1],[8,"dessin animé","film d'animation",1],[8,"Pokémon","Digimon",1],[8,"Pikachu","Sonic",0],[8,"Mario","Luigi",1],[8,"Mario","Sonic",0],[8,"Minecraft","Roblox",1],[8,"Fortnite","Minecraft",0],[8,"Fortnite","Call of Duty",1],[8,"GTA","Call of Duty",0],[8,"Pac-Man","Tetris",0],[8,"Tetris","Candy Crush",0],[8,"Candy Crush","Angry Birds",1],[8,"Among Us","Loups-garous",1],[8,"PlayStation","Xbox",1],[8,"Nintendo","PlayStation",0],[8,"Netflix","Disney+",1],[8,"Netflix","YouTube",0],[8,"YouTube","TikTok",0],[8,"TikTok","Instagram",1],[8,"Instagram","Snapchat",1],[8,"Facebook","Twitter",0],[8,"WhatsApp","Messenger",1],[8,"Spotify","radio",0],[8,"Titanic","Avatar",0],[8,"Titanic","Pirates des Caraïbes",0],[8,"Jurassic Park","King Kong",0],[8,"Godzilla","King Kong",1],[8,"E.T.","Stitch",0],[8,"Dracula","Frankenstein",1],[8,"Fast and Furious","Cars",0],[8,"Squid Game","Stranger Things",1],[8,"La Casa de Papel","Squid Game",0],[8,"McDonald's","Burger King",1],[8,"McDonald's","KFC",0],[8,"Nike","Adidas",1],[8,"Adidas","Puma",1],[8,"Apple","Samsung",1],[8,"Google","Wikipedia",0],[8,"Amazon","eBay",1],[8,"Ferrari","Lamborghini",1],[8,"Mercedes","BMW",1],[8,"Tesla","Ferrari",0],[8,"Oscar","Grammy",1],[8,"Super Bowl","Coupe du monde",0],[8,"emoji","sticker",1],[8,"selfie","photo",0],[8,"mème","GIF",1],[8,"podcast","radio",1],[8,"série","film",0],[9,"ordinateur","tablette",1],[9,"tablette","smartphone",1],[9,"smartphone","téléphone fixe",0],[9,"iPhone","Android",1],[9,"clavier","souris",0],[9,"souris","pavé tactile",1],[9,"écouteurs","casque",1],[9,"clé USB","disque dur",1],[9,"Wi-Fi","Bluetooth",1],[9,"Wi-Fi","5G",0],[9,"email","SMS",0],[9,"SMS","message vocal",1],[9,"mot de passe","code PIN",1],[9,"hacker","virus",0],[9,"virus","spam",0],[9,"spam","pub",1],[9,"like","commentaire",0],[9,"application","site web",1],[9,"navigateur","moteur de recherche",1],[9,"robot","intelligence artificielle",1],[9,"imprimante","scanner",1],[9,"photocopieuse","imprimante",1],[9,"manette","clavier",0],[9,"casque de réalité virtuelle","lunettes 3D",1],[9,"batterie","chargeur",1],[9,"chargeur","câble",1],[9,"montre connectée","smartphone",0],[9,"streaming","téléchargement",1],[9,"code","algorithme",1],[9,"QR code","code-barres",1],[9,"console","ordinateur",0],[9,"réseau social","blog",1],[9,"vlog","blog",1],[9,"mode avion","mode silencieux",1],[9,"capture d'écran","photo",1],[10,"Tour Eiffel","Statue de la Liberté",0],[10,"Tour Eiffel","Big Ben",0],[10,"Tour de Pise","Colisée",0],[10,"Colisée","Parthénon",1],[10,"pyramides","Sphinx",1],[10,"Grande Muraille de Chine","Taj Mahal",0],[10,"Taj Mahal","château de Versailles",0],[10,"Joconde","Vénus de Milo",1],[10,"Statue de la Liberté","Christ Rédempteur",1],[10,"Zeus","Poséidon",1],[10,"Hercule","Achille",1],[10,"Méduse","cyclope",0],[10,"minotaure","centaure",1],[10,"phénix","dragon",0],[10,"Atlantide","El Dorado",1],[10,"Moyen Âge","Renaissance",1],[10,"préhistoire","Antiquité",1],[10,"Égypte ancienne","Rome antique",0],[10,"pharaon","empereur romain",0],[10,"révolution","guerre",0],[10,"démocratie","république",1],[10,"drapeau","hymne national",0],[10,"président","premier ministre",1],[10,"élection","référendum",1],[10,"euro","dollar",1],[10,"dollar","bitcoin",0],[10,"billet","pièce",1],[10,"Noël","Nouvel An",0],[10,"Noël","Halloween",0],[10,"Halloween","carnaval",1],[10,"Saint-Valentin","anniversaire",0],[10,"anniversaire","mariage",0],[10,"mariage","fiançailles",1],[10,"fête","soirée",1],[10,"Père Noël","lutin",0],[10,"Père Noël","Lapin de Pâques",0],[10,"sapin de Noël","guirlande",0],[10,"cadeau","surprise",0],[10,"feu d'artifice","pétard",1],[10,"déguisement","costume",1],[10,"piano","guitare",0],[10,"guitare","basse",1],[10,"guitare","violon",0],[10,"violon","violoncelle",1],[10,"trompette","saxophone",1],[10,"flûte","clarinette",1],[10,"harmonica","accordéon",0],[10,"orchestre","fanfare",1],[10,"rock","pop",0],[10,"jazz","blues",1],[10,"rap","rock",0],[10,"reggae","reggaeton",0],[10,"techno","électro",1],[10,"disco","funk",1],[10,"country","folk",1],[10,"opéra","comédie musicale",1],[10,"roman","nouvelle",1],[10,"conte","légende",1],[10,"fable","conte",1],[10,"dictionnaire","encyclopédie",1],[10,"mathématiques","physique",1],[10,"histoire","géographie",1],[10,"chimie","biologie",1],[10,"addition","multiplication",1],[10,"anglais","espagnol",0],[11,"main","pied",0],[11,"doigt","orteil",1],[11,"bras","jambe",0],[11,"genou","coude",1],[11,"cheville","poignet",1],[11,"nez","bouche",0],[11,"dent","ongle",0],[11,"cheveux","poils",1],[11,"barbe","moustache",1],[11,"sourcils","cils",1],[11,"cœur","cerveau",0],[11,"estomac","ventre",1],[11,"larme","sueur",1],[11,"rhume","grippe",1],[11,"toux","éternuement",1],[11,"hoquet","bâillement",1],[11,"pansement","plâtre",1],[11,"vaccin","piqûre",1],[11,"pilule","sirop",0],[11,"tatouage","piercing",1],[11,"tatouage","maquillage",0],[11,"t-shirt","chemise",1],[11,"chemise","polo",1],[11,"pull","sweat",1],[11,"veste","manteau",1],[11,"manteau","doudoune",1],[11,"jean","pantalon",1],[11,"short","bermuda",1],[11,"jupe","robe",1],[11,"costume","smoking",1],[11,"cravate","nœud papillon",1],[11,"pyjama","survêtement",0],[11,"maillot de bain","bikini",1],[11,"chaussettes","collants",1],[11,"chaussures","baskets",1],[11,"baskets","sandales",0],[11,"bottes","bottines",1],[11,"talons","ballerines",1],[11,"tongs","sandales",1],[11,"casquette","chapeau",1],[11,"chapeau","bonnet",0],[11,"bonnet","cagoule",1],[11,"écharpe","foulard",1],[11,"gants","mitaines",1],[11,"ceinture","bretelles",1],[11,"défilé de mode","séance photo",0],[12,"nord","sud",0],[12,"nord","est",0],[12,"est","ouest",0],[12,"gauche","droite",0],[12,"haut","bas",0],[12,"devant","derrière",0],[12,"rouge","orange",0],[12,"rouge","rose",0],[12,"bleu","vert",0],[12,"bleu","violet",0],[12,"jaune","orange",0],[12,"noir","blanc",0],[12,"blanc","gris",0],[12,"marron","beige",1],[12,"pair","impair",0],[12,"cercle","carré",0],[12,"carré","rectangle",1],[12,"triangle","pyramide",0],[12,"lundi","vendredi",0],[12,"samedi","dimanche",1],[12,"janvier","décembre",0],[12,"matin","soir",0],[12,"heure","minute",1],[12,"hier","demain",0],[12,"passé","futur",0],[12,"rire","sourire",1],[12,"grimace","sourire",1],[12,"colère","jalousie",0],[12,"peur","stress",1],[12,"amour","amitié",0],[12,"ennui","fatigue",1],[12,"rêve","cauchemar",1],[12,"sommeil","sieste",1],[12,"chance","hasard",1],[12,"secret","mensonge",0],[12,"silence","chuchotement",1],[12,"musique","bruit",0],[12,"lumière","ombre",0],[12,"ombre","silhouette",1],[12,"miroir","reflet",1],[12,"chaud","froid",0],[12,"géant","nain",1],[12,"question","réponse",0],[12,"énigme","devinette",1],[12,"blague","devinette",0],[12,"magie","sorcellerie",1],[12,"trésor","coffre",0],[12,"famille","amis",1],[12,"bébé","enfant",1],[12,"frère","cousin",1],[12,"oncle","parrain",1],[12,"devoirs","examen",1],[12,"vacances","week-end",1],[12,"ballon de baudruche","bulle de savon",0],[12,"bisou","câlin",1],[12,"high five","poignée de main",1],[12,"sifflet","klaxon",1],[12,"alarme","sirène",1],[12,"trèfle","pique",1],[12,"pile ou face","pierre-feuille-ciseaux",0],[12,"loto","tombola",1]]}</script>
@@ -459,12 +520,13 @@ const I = {
   right: SVG('<path d="m9 6 6 6-6 6"/>'),
   phone: SVG('<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'),
   phones: SVG('<rect x="2.5" y="5" width="8" height="15" rx="1.6"/><rect x="13.5" y="5" width="8" height="15" rx="1.6"/><path d="M6 17h1M17 17h1"/>'),
+  bulle: SVG('<path d="M4 5h16v11H10l-4.5 4V16H4z"/>'),
   share: SVG('<path d="M12 15V3M8 6.5 12 3l4 3.5M5 11v8a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-8"/>')
 };
 
 /* ───────── État ───────── */
 function defaultSettings() {
-  return { jeu: 'mots', mode: 'normal', vote: 'oral', mwOn: true, auto: true, nbU: 1, nbMW: 0, autoE: true, nbE: 1, chrono: 120, chronoE: 480, cats: [], diff: 'mix' };
+  return { jeu: 'mots', mode: 'normal', vote: 'oral', mwOn: true, auto: true, nbU: 1, nbMW: 0, autoE: true, nbE: 1, chrono: 120, chronoE: 480, cats: [], diff: 'mix', ecrit: 'oui' };
 }
 function defaultState() {
   return { v: 2, players: [], attente: [], scores: {}, missions: 0, settings: defaultSettings(), screen: 'accueil', view: null, game: null };
@@ -613,6 +675,7 @@ function startGame() {
   const g = {
     key: uid(), jeu: st.jeu, mode: st.mode, voteKind: st.vote, chrono: espion ? st.chronoE : st.chrono, round: 1, mission: S.missions,
     players: S.players.map(p => ({ id: p.id, name: p.name, role: role[p.id], word: null, alive: true })),
+    ecrit: enLigne() && st.ecrit === 'oui', indices: [],
     left: [], toLeave: [], needRound: false, pair, history: [pair], fresh: true, starter: null,
     phase: 'dist', dist: null, sub: null, revoirId: null, claimId: null, vote: null, timer: null, lastElim: null, mw: null, result: null
   };
@@ -649,6 +712,7 @@ function newPair() {
   const p = tirer(g.jeu, old.key);
   vues.delete(old.key);
   g.pair = p; g.history[g.history.length - 1] = p;
+  g.indices = (g.indices || []).filter(x => x.r !== g.round);
   giveWords(g);
   beginDist(alive(g).map(x => x.id), g.jeu === 'espion' ? 'Nouveau lieu' : 'Nouvelle paire', 'round');
   render();
@@ -795,6 +859,8 @@ function updateClock() {
   const rem = remaining(t);
   const el = document.getElementById('clock');
   if (el) el.textContent = fmt(Math.ceil(rem / 1000));
+  const petit = document.getElementById('chat-clock');
+  if (petit) petit.textContent = fmt(Math.ceil(rem / 1000));
   const ring = document.getElementById('ring');
   if (ring) ring.style.strokeDashoffset = String(100 * (1 - rem / t.total));
   if (rem > 0 || t.rang) return;
@@ -804,12 +870,14 @@ function updateClock() {
 }
 
 /* ───────── Rendu ───────── */
-function topbar(gestion) {
+const MENU = /^\/infiltres\//.test(location.pathname) ? '../' : '';   // le menu « La Table », quand le site est à sa place
+function topbar(gestion, chat) {
   const nuit = document.documentElement.getAttribute('data-ambiance') === 'nuit';
   return `<header class="top">
     <p class="logo">INFILTRÉ<b>S</b></p>
     <nav class="top-actions" aria-label="Menu">
       ${gestion ? `<button class="icon" data-act="sub" data-sub="gestion" aria-label="Ajouter ou retirer un joueur">${I.users}</button>` : ''}
+      ${chat ? `<button class="icon chat-b" data-act="chat-ouvrir" aria-label="Ouvrir la discussion">${I.bulle}<span class="bulle" data-chat-n hidden></span></button>` : ''}
       <button class="icon" data-act="view" data-v="scores" aria-label="Scores de la soirée">${I.trophy}</button>
       <button class="icon" data-act="view" data-v="regles" aria-label="Règles du jeu">${I.help}</button>
       <button class="icon" data-act="ambiance" aria-label="${nuit ? 'Passer en ambiance jour' : 'Passer en ambiance nuit'}">${nuit ? I.sun : I.moon}</button>
@@ -827,6 +895,7 @@ function vAccueil() {
   const n = S.players.length;
   const carte = (act, extra, icone, titre, desc) => `<button class="opt carte" data-act="${act}" ${extra}><span class="ico">${icone}</span><span><strong>${titre}</strong><span class="d">${desc}</span></span>${I.right}</button>`;
   return `<section class="screen">
+    ${MENU ? `<a class="back" href="${MENU}">${I.left} La Table</a>` : ''}
     <div class="hero">
       <p class="eyebrow">De 3 à 20 agents</p>
       <h1 class="title">Qui ment<br>ce soir ?</h1>
@@ -945,6 +1014,12 @@ function vReglages() {
       ${auto ? `<p class="hint">Répartition conseillée pour ${n} joueurs. Au maximum ${plural(max, 'intrus', 'intrus')}, pour garder plus de Civils.</p>` : `<button class="link" data-act="auto">Revenir à la répartition conseillée</button>`}
     </div>
 
+    ${ol ? `<div class="group">
+      <h2 class="label">Où êtes-vous ?</h2>
+      ${seg('ecrit', [['oui', 'À distance'], ['non', 'Ensemble']])}
+      <p class="hint">${st.ecrit === 'non' ? 'Vous êtes dans la même pièce : tout se dit à voix haute, sans chat.' : espion ? 'Vous posez vos questions et répondez dans le chat.' : 'Chacun écrit son indice à son tour, puis vous discutez dans le chat.'}</p>
+    </div>` : ''}
+
     <div class="group">
       <h2 class="label">Vote</h2>
       ${seg('vote', [['oral', 'À voix haute'], ['secret', 'Secret']])}
@@ -1001,19 +1076,20 @@ function vDist(g) {
   ${actions(`<button class="btn btn-primary" data-act="hide-next">${k < tot ? 'Cacher et passer' : 'Cacher et commencer'}</button>`)}`;
 }
 /* Morceaux partagés entre le jeu sur un téléphone et le jeu en ligne */
-function hCercle(players, starter, horsLigne) {
+function hCercle(players, starter, horsLigne, indices, tour) {
   return `<ol class="circle">${players.map((p, i) => {
     const tag = !p.alive ? `<span class="tag ${p.role}">${ROLE[p.role] || ''}</span>`
       : horsLigne && horsLigne(p.id) ? '<span class="tag wait">Hors ligne</span>'
-      : p.id === starter ? '<span class="tag first">Commence</span>' : '';
-    return `<li class="crow ${p.alive ? '' : 'out'}"><span class="pnum">${pad2(i + 1)}</span><span class="pname">${esc(p.name)}</span>${tag}</li>`;
+      : tour ? (p.id === tour ? '<span class="tag first">Écrit</span>' : '')
+      : p.id === starter && tour === undefined ? '<span class="tag first">Commence</span>' : '';
+    return `<li class="crow ${p.alive ? '' : 'out'}"><span class="pnum">${pad2(i + 1)}</span><span class="pname">${esc(p.name)}${indices ? hIndices(indices, p.id) : ''}</span>${tag}</li>`;
   }).join('')}</ol>`;
 }
-function hPremier(jeu, nom) {
+function hPremier(jeu, nom, ecrit) {
   return `<div class="starter">
       <p class="label">${jeu === 'espion' ? 'Premier à questionner' : 'Premier à parler'}</p>
       <p class="starter-name">${nom ? esc(nom) : '—'}</p>
-      <p class="hint">${jeu === 'espion' ? 'Pose une question sur le lieu à la personne de ton choix. Celui qui répond pose la question suivante.' : "Puis on suit l'ordre du cercle. Chacun dit un mot ou une courte phrase sur son mot secret."}</p>
+      <p class="hint">${jeu === 'espion' ? `Pose une question sur le lieu à la personne de ton choix${ecrit ? ', dans le chat' : ''}. Celui qui répond pose la question suivante.` : "Puis on suit l'ordre du cercle. Chacun dit un mot ou une courte phrase sur son mot secret."}</p>
     </div>`;
 }
 const hEspion = () => `<div class="fresh"><p>L'espion peut se dévoiler et deviner le lieu à tout moment.</p><button class="btn btn-ghost sm" data-act="spy-claim">${I.pin} Deviner</button></div>`;
@@ -1079,7 +1155,7 @@ function vVoteOral(g) {
     <p class="eyebrow">Vote à voix haute · Tour ${g.round}${v.tie ? ` · Revote ${v.tie}` : ''}</p>
     <h1 class="title sm">${v.tie ? 'Revote' : 'Qui est éliminé ?'}</h1>
     <p class="lede">${v.tie ? 'Votez à nouveau, seulement entre ces joueurs, puis touchez celui qui a le plus de voix.' : 'Votez à voix haute, puis touchez le joueur qui a le plus de voix.'}</p>
-    <div class="vote-list">${cands.map(p => `<button class="vote-btn" data-act="vote-pick" data-id="${p.id}"><span>${esc(p.name)}</span><span class="x"></span></button>`).join('')}</div>
+    <div class="vote-list">${cands.map(p => `<button class="vote-btn" data-act="vote-pick" data-id="${p.id}"><span>${esc(p.name)}${g.ecrit ? hIndices(indicesVisibles(g), p.id) : ''}</span><span class="x"></span></button>`).join('')}</div>
   </section>
   ${actions(`<button class="btn btn-ghost" data-act="tie-open">Égalité</button>${v.tie ? `<button class="btn btn-ghost" data-act="tie-random">Tirage au sort</button>` : ''}`)}`;
 }
@@ -1326,6 +1402,8 @@ function vRegles() {
     <section><h3>Après une élimination</h3>
       <ul><li><strong>Normal</strong> : les mêmes mots, ou le même lieu, toute la partie.</li>
       <li><strong>Changeant</strong> : de nouveaux mots ou un nouveau lieu pour tout le monde, mais les rôles restent les mêmes.</li></ul></section>
+    <section><h3>À distance</h3>
+      <p>En ligne, chacun écrit son indice à son tour et les indices restent affichés à côté des noms. Le chat sert à débattre. Impossible d'y écrire son mot secret, et les éliminés lisent sans écrire jusqu'à la fin de la mission.</p></section>
     <section><h3>Points</h3>
       <p>Chaque membre de l'équipe gagnante marque : Civil +2, Undercover, Mr. White et Espion +5.</p></section>
   </div>`;
@@ -1390,6 +1468,7 @@ function render() {
   const sig = screenSig();
   if (sig !== lastSig) { window.scrollTo(0, 0); lastSig = sig; }
   if (focusNext) { const el = document.getElementById(focusNext); if (el) el.focus(); focusNext = null; }
+  majChat(OL.role ? (enLigne() ? makePub() : OL.pub) : null);
   const t = chronoEnCours();
   if (t && t.endAt) { if (!tick) tick = setInterval(updateClock, 250); } else stopTick();
   save();
@@ -1648,6 +1727,7 @@ const A = {
       if (!ol) S.players = [];
       S.scores = {}; S.missions = 0; S.game = null; S.view = null; S.screen = ol ? 'salon' : 'joueurs';
       if (paires) remettre('tout');
+      if (ol) Net.viderChat(OL.code).catch(() => {});
       fixRoles(); render();
       toast(paires ? 'Nouvelle soirée. Tous les mots et les lieux sont de nouveau en jeu.' : 'Nouvelle soirée.');
     };
@@ -1704,6 +1784,208 @@ function hydrate(base) {
   if (!base || base.v !== 2) return defaultState();
   return Object.assign(defaultState(), base, { settings: Object.assign(defaultSettings(), base.settings || {}) });
 }
+</script>
+<script>
+/* ═════════ Indices écrits et discussion (parties en ligne, réglage « À distance ») ═════════
+   Les indices passent par l'hôte, comme les votes : il vérifie que c'est le bon tour.
+   Les messages vont directement dans la base (« chat »), pour rester vifs même si l'hôte est occupé.
+   La fenêtre de discussion vit à part de l'écran de jeu : elle garde ce qu'on est en train d'écrire. */
+
+/* ───────── Le mot secret ne doit jamais partir ───────── */
+function contientSecret(texte, secret) {
+  if (!secret) return false;
+  const t = norm(texte).split(' '), s = norm(secret).split(' ').filter(Boolean);
+  if (!s.length) return false;
+  const pareil = (a, b) => a === b || a === b + 's' || a === b + 'x' || a + 's' === b || a + 'x' === b || (b.length > 4 && a.startsWith(b));
+  for (let i = 0; i + s.length <= t.length; i++) if (s.every((m, k) => pareil(t[i + k], m))) return true;
+  const colle = s.join('');
+  return colle.length > 5 && t.some(m => m.includes(colle));
+}
+
+/* ───────── Tours d'indices (moteur, sur le téléphone de l'hôte) ───────── */
+const avecIndices = g => !!g.ecrit && g.jeu === 'mots';
+function tourDe(g) {
+  if (!avecIndices(g) || g.phase !== 'table') return null;
+  const v = alive(g), i = Math.max(0, v.findIndex(p => p.id === g.starter));
+  const p = [...v.slice(i), ...v.slice(0, i)].find(x => !g.indices.some(y => y.r === g.round && y.id === x.id));
+  return p ? p.id : null;
+}
+function recevoirIndice(g, id, x) {
+  if (!x || x.id !== g.wid + ':' + g.round || tourDe(g) !== id) return false;
+  const t = String(x.t || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  if (!t || contientSecret(t, byId(g, id).word)) return false;
+  g.indices.push({ r: g.round, id, t });
+  return true;
+}
+/* Avec « Mots changeants », les anciens indices parlaient d'un autre mot : on ne montre que ceux du tour. */
+const indicesVisibles = g => g.indices.filter(x => g.mode !== 'changeants' || x.r === g.round).map(x => [x.r, x.id, x.t]);
+function hIndices(indices, id) {
+  const l = (indices || []).filter(x => x[1] === id);
+  return l.length ? `<small class="indice">${l.map(x => x[2] ? `« ${esc(x[2])} »` : '—').join(' · ')}</small>` : '';
+}
+function hTour(pub, hote) {
+  const id = pub.tour;
+  if (!id) return `<div class="starter"><p class="label">Tour ${pub.round}</p><p class="starter-name petit">Place au débat</p><p class="hint">${hote ? 'Tous les indices sont donnés. Discutez dans le chat, puis lance le débat ou le vote.' : "Tous les indices sont donnés. Discutez dans le chat, l'hôte lancera le vote."}</p></div>`;
+  const cle = pub.wid + ':' + pub.round;
+  if (id === OL.uid && !(OL.envoi.indice && OL.envoi.indice.id === cle)) return `<div class="starter moi">
+      <p class="label">À toi de jouer · Tour ${pub.round}</p>
+      <form class="add" data-form="ol-indice" autocomplete="off">
+        <label class="sr" for="indice">Ton indice</label>
+        <input class="field" id="indice" name="indice" maxlength="40" placeholder="Ton indice" enterkeyhint="send">
+        <button class="btn btn-primary btn-add">Envoyer</button>
+      </form>
+      <p class="err" id="indice-err" role="alert"></p>
+      <p class="hint">Un mot ou une courte phrase sur ton mot secret, sans l'écrire.</p>
+    </div>`;
+  return `<div class="starter">
+      <p class="label">${id === pub.starter ? 'Premier indice' : 'Au tour de'}</p>
+      <p class="starter-name">${esc(nomDe(pub, id))}</p>
+      <p class="hint">${id === OL.uid ? 'Indice envoyé.' : 'Écrit son indice. Les autres suivent dans l\'ordre du cercle.'}</p>
+      ${hote && id !== OL.uid ? '<button class="link" data-act="ol-passer">Passer son tour</button>' : ''}
+    </div>`;
+}
+F['ol-indice'] = form => {
+  const t = form.indice.value.replace(/\s+/g, ' ').trim(), err = document.getElementById('indice-err'), d = monDossier();
+  if (!t) return;
+  if (d && contientSecret(t, d.m)) { err.textContent = 'Ton indice contient ton mot secret.'; return; }
+  const pub = enLigne() ? makePub() : OL.pub;
+  envoyer({ indice: { id: pub.wid + ':' + pub.round, t } });
+};
+A['ol-passer'] = () => {
+  const g = G(), id = tourDe(g);
+  if (id) ask({ title: `Passer le tour de ${esc(byId(g, id).name)} ?`, text: 'Il ne donnera pas d\'indice à ce tour.', ok: 'Passer', onOk: () => { if (tourDe(g) === id) g.indices.push({ r: g.round, id, t: '' }); render(); } });
+};
+/* Voter ou débattre avant la fin des indices : on demande d'abord */
+['vote', 'debat'].forEach(nom => {
+  const base = A[nom];
+  A[nom] = d => {
+    const g = G();
+    if (nom === 'debat') unlockAudio();
+    if (!g || !tourDe(g)) return base(d);
+    ask({ title: 'Il manque des indices', text: 'Tout le monde n\'a pas encore donné le sien à ce tour.', ok: nom === 'vote' ? 'Voter quand même' : 'Débattre quand même', onOk: () => base(d) });
+  };
+});
+
+/* ───────── Discussion ───────── */
+const $chat = document.getElementById('chat'), $liste = document.getElementById('chat-liste'), $champ = document.getElementById('chat-m');
+const CH = { msgs: [], vus: null, noms: {}, ouvert: false, pub: null, dernier: 0 };
+const chatActif = pub => !!pub && (pub.phase === 'salon' ? !!(pub.reg && pub.reg.ecrit) : !!pub.ecrit);
+const nonLus = () => CH.vus === null ? 0 : CH.msgs.filter(m => m.id > CH.vus && m.u !== OL.uid).length;
+const moment = pub => pub.phase === 'salon' ? 's' : pub.mission + '.' + pub.round + (pub.phase === 'fin' ? '.f' : '');
+function nomMoment(k) {
+  if (!k || k === 's') return 'Salon';
+  const [m, r, f] = k.split('.');
+  return f ? `Fin de la mission ${m}` : `Mission ${m} · Tour ${r}`;
+}
+const nomChat = u => CH.noms[u] || 'Ancien joueur';
+function peutEcrire(pub) {
+  if (pub.phase === 'salon' || pub.phase === 'fin') return true;
+  const moi = pub.players.find(p => p.id === OL.uid);
+  return !moi || moi.alive;
+}
+function videChat() { CH.msgs = []; CH.vus = null; CH.noms = {}; CH.pub = null; fermerChat(); $liste.textContent = ''; $champ.value = ''; }
+function surChat(map) {
+  CH.msgs = Object.keys(map).sort().filter(id => map[id] && typeof map[id].m === 'string').map(id => ({ id, u: map[id].u, m: map[id].m, k: String(map[id].k || 's') }));
+  if (CH.vus === null || CH.ouvert) CH.vus = CH.msgs.length ? CH.msgs[CH.msgs.length - 1].id : '';
+  listeChat(); apercuChat();
+}
+function noeud(tag, cls, texte) { const e = document.createElement(tag); if (cls) e.className = cls; if (texte !== undefined) e.textContent = texte; return e; }
+function listeChat() {
+  const bas = $liste.scrollHeight - $liste.scrollTop - $liste.clientHeight < 80;
+  const f = document.createDocumentFragment(); let k = null, u = null;
+  CH.msgs.forEach(m => {
+    if (m.k !== k) { k = m.k; u = null; f.append(noeud('li', 'sep', nomMoment(k))); }
+    const li = noeud('li', 'msg' + (m.u === OL.uid ? ' moi' : ''));
+    if (m.u !== u && m.u !== OL.uid) li.append(noeud('span', 'qui', nomChat(m.u)));
+    li.append(noeud('p', '', m.m)); u = m.u;
+    f.append(li);
+  });
+  if (!CH.msgs.length) f.append(noeud('li', 'sep', 'Aucun message pour l\'instant'));
+  $liste.replaceChildren(f);
+  if (bas || !CH.ouvert) $liste.scrollTop = $liste.scrollHeight;
+}
+/* Les trois derniers messages, sous le jeu. Rempli après coup pour ne pas redessiner l'écran à chaque message. */
+function hDiscussion(pub) {
+  return chatActif(pub) ? `<section class="disc"><h2 class="label">Discussion</h2><div class="apercu" id="chat-apercu"></div>
+    <button class="btn" data-act="chat-ouvrir" data-f="1">${I.bulle} ${peutEcrire(pub) ? 'Écrire un message' : 'Lire la discussion'}</button></section>` : '';
+}
+function apercuChat() {
+  const n = nonLus(), a = document.getElementById('chat-apercu');
+  document.querySelectorAll('[data-chat-n]').forEach(b => { b.textContent = n > 9 ? '9+' : String(n); b.hidden = !n; });
+  if (!a) return;
+  a.replaceChildren(...(CH.msgs.length ? CH.msgs.slice(-3).map(m => { const p = noeud('p'); p.append(noeud('b', '', m.u === OL.uid ? 'Toi' : nomChat(m.u)), ' ' + m.m); return p; }) : [noeud('p', 'rien', 'Aucun message pour l\'instant.')]));
+}
+/* Ce qui attend le joueur pendant qu'il lit la discussion */
+function etapeChat(pub) {
+  const e = OL.envoi, moi = OL.uid;
+  if (pub.phase === 'dist' && pub.dist.queue.includes(moi) && !pub.dist.seen.includes(moi) && e.vu !== pub.dist.id) return ['Ton dossier est prêt', 'Ouvrir'];
+  if (pub.tour === moi && !(e.indice && e.indice.id === pub.wid + ':' + pub.round)) return ['À toi de donner ton indice', 'Y aller'];
+  if (pub.phase === 'vote') {
+    const v = pub.vote;
+    if (v.stage === 'result') return ['Le résultat du vote est tombé', 'Voir'];
+    if (v.kind === 'oral' || (v.voters.includes(moi) && !v.fait.includes(moi) && !(e.vote && e.vote.id === v.id))) return ['Le vote est ouvert', 'Voter'];
+  }
+  if (pub.phase === 'elim') return ['Quelqu\'un quitte le cercle', 'Voir'];
+  if (pub.phase === 'mw') return ['Mr. White tente sa chance', 'Voir'];
+  if (pub.phase === 'fin') return ['La mission est finie', 'Voir'];
+  return null;
+}
+/* Appelé après chaque rendu de l'écran de jeu */
+function majChat(pub) {
+  if (!OL.role || !chatActif(pub)) { CH.pub = null; if (CH.ouvert) fermerChat(); return; }
+  CH.pub = pub;
+  const avant = JSON.stringify(CH.noms);
+  Object.keys(OL.joueurs).forEach(id => { if (!CH.noms[id]) CH.noms[id] = OL.joueurs[id].nom; });
+  [...(pub.left || []), ...(pub.roster || []), ...(pub.players || [])].forEach(p => { CH.noms[p.id] = p.name; });
+  if (JSON.stringify(CH.noms) !== avant) listeChat();
+  apercuChat();
+  const ind = document.getElementById('chat-indices'), actifs = pub.indices && pub.indices.length && pub.phase !== 'fin';
+  ind.hidden = !actifs;
+  ind.replaceChildren(...(actifs ? pub.players.filter(p => pub.indices.some(x => x[1] === p.id)).map(p => {
+    const s = noeud('span', p.alive ? '' : 'out'); s.append(noeud('b', '', p.name), ' ' + pub.indices.filter(x => x[1] === p.id).map(x => x[2] || '—').join(', ')); return s;
+  }) : []));
+  const et = etapeChat(pub), b = document.getElementById('chat-etape');
+  b.hidden = !et;
+  if (et) { b.firstElementChild.textContent = et[0]; b.lastElementChild.textContent = et[1]; }
+  const ok = peutEcrire(pub);
+  document.getElementById('chat-form').hidden = !ok;
+  document.getElementById('chat-mort').hidden = ok;
+  const t = chronoEnCours(), h = document.getElementById('chat-clock');
+  h.hidden = !t; if (t) h.textContent = fmt(Math.ceil(remaining(t) / 1000));
+}
+function tailleChat() {
+  const v = window.visualViewport;
+  if (!CH.ouvert || !v) return;
+  const bas = $liste.scrollHeight - $liste.scrollTop - $liste.clientHeight < 80;
+  $chat.style.height = v.height + 'px'; $chat.style.transform = `translateY(${v.offsetTop}px)`;
+  if (bas) $liste.scrollTop = $liste.scrollHeight;
+}
+function ouvrirChat(saisir) {
+  if (!CH.pub) return;
+  CH.ouvert = true; $chat.hidden = false; document.documentElement.classList.add('fige');
+  CH.vus = CH.msgs.length ? CH.msgs[CH.msgs.length - 1].id : '';
+  dire(''); tailleChat(); listeChat(); apercuChat();
+  $liste.scrollTop = $liste.scrollHeight;
+  if (saisir && peutEcrire(CH.pub)) $champ.focus();
+}
+function fermerChat() {
+  CH.ouvert = false; $chat.hidden = true; document.documentElement.classList.remove('fige');
+  $chat.style.height = ''; $chat.style.transform = '';
+}
+const dire = t => { document.getElementById('chat-err').textContent = t; };
+F.chat = () => {
+  const m = $champ.value.replace(/\s+/g, ' ').trim().slice(0, 300), pub = CH.pub, d = monDossier();
+  if (!m || !pub || !peutEcrire(pub)) return;
+  if (pub.phase !== 'salon' && pub.phase !== 'fin' && d && contientSecret(m, d.m)) return dire(pub.jeu === 'espion' ? 'Ton message contient le lieu secret. Reformule-le.' : 'Ton message contient ton mot secret. Reformule-le.');
+  if (Date.now() - CH.dernier < 400) return;
+  CH.dernier = Date.now(); $champ.value = ''; dire(''); $champ.focus();
+  Net.message(OL.code, m, moment(pub)).catch(() => { if (!$champ.value) $champ.value = m; dire('Message non envoyé. Vérifie ta connexion et réessaie.'); });
+};
+A['chat-ouvrir'] = d => ouvrirChat(!!d.f);
+A['chat-fermer'] = () => fermerChat();
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && CH.ouvert) fermerChat(); });
+$champ.addEventListener('input', () => dire(''));
+if (window.visualViewport) ['resize', 'scroll'].forEach(t => window.visualViewport.addEventListener(t, tailleChat));
 </script>
 <script>
 /* ═════════ Chacun son téléphone ═════════
@@ -1812,6 +2094,7 @@ function entrer(role, code, nom, moi) {
       if (on) { if (OL.perdu) { OL.perdu = false; render(); } } else OL.attente = setTimeout(() => { if (OL === ici && !OL.connecte) { OL.perdu = true; render(); } }, 3000);
     }),
     fermee: garde(() => sortirEnLigne("L'hôte a fermé la partie.")),
+    chat: garde(surChat),
     hote: garde(v => { OL.hoteId = v; render(); }),
     joueurs: garde(surJoueurs),
     envois: garde(surEnvois),
@@ -1827,7 +2110,7 @@ const lireSur = t => { try { return JSON.parse(t); } catch (e) { return null; } 
 function sortirEnLigne(message) {
   if (OL.stop) OL.stop();
   if (OL.verrou) OL.verrou.release().catch(() => {});
-  OL = vide();
+  OL = vide(); videChat();
   ecrire(KEY_OL, null); ecrire(KEY_HOTE, null);
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   S = hydrate(loadLocal()); sanitize(); S.screen = 'accueil'; modal = null;
@@ -1903,6 +2186,7 @@ function recevoir(id, m) {
     tenterMot(String(m.mot.t).slice(0, 40));
     return true;
   }
+  if (g.phase === 'table' && recevoirIndice(g, id, m.indice)) return true;
   if (g.phase === 'table' || g.phase === 'debat') {
     const p = g.players.find(x => x.id === id);
     if (!m.espion || m.espion.id !== g.key + ':' + g.round || !p || !p.alive || p.role !== 'espion' || !LIEUX.includes(m.espion.l)) return false;
@@ -1922,12 +2206,14 @@ function makePub() {
   const g = S.screen === 'partie' ? S.game : null, st = S.settings;
   const pub = { v: 2, missions: S.missions, scores: classement(), phase: g ? g.phase : 'salon', roster: S.players.map(p => ({ id: p.id, name: p.name })) };
   if (!g) {
-    pub.reg = { jeu: st.jeu, mode: st.mode, vote: st.vote, chrono: st.jeu === 'espion' ? st.chronoE : st.chrono, roles: st.jeu === 'espion' ? { espion: st.nbE } : { undercover: st.nbU, mrwhite: st.nbMW } };
+    pub.reg = { ecrit: st.ecrit === 'oui', jeu: st.jeu, mode: st.mode, vote: st.vote, chrono: st.jeu === 'espion' ? st.chronoE : st.chrono, roles: st.jeu === 'espion' ? { espion: st.nbE } : { undercover: st.nbU, mrwhite: st.nbMW } };
     return pub;
   }
   const fin = g.phase === 'fin';
   const vue = p => Object.assign({ id: p.id, name: p.name, alive: p.alive }, !p.alive || fin ? { role: p.role } : {});
   Object.assign(pub, { key: g.key, wid: g.wid, jeu: g.jeu, mode: g.mode, mission: g.mission, round: g.round, starter: g.starter, fresh: g.fresh, players: g.players.map(vue), left: g.left.map(vue) });
+  if (g.ecrit) pub.ecrit = true;
+  if (avecIndices(g)) { pub.indices = indicesVisibles(g); pub.tour = tourDe(g); }
   if (g.dist) pub.dist = { id: g.dist.id, label: g.dist.label, queue: g.dist.queue, seen: g.dist.queue.filter(id => g.dist.seen[id]) };
   if (g.timer) pub.timer = { total: g.timer.total, fin: g.timer.endAt ? g.timer.endAt + Net.decalage() : null, reste: g.timer.endAt ? null : g.timer.remaining };
   if (g.vote) {
@@ -2028,11 +2314,12 @@ function vEnPartie() {
   const pub = hote ? makePub() : OL.pub, priv = monDossier();
   if (hote) publier(pub);
   if (!pub) return topbar() + attente('Connexion', 'On rejoint la partie…');
-  if (hote && S.screen === 'reglages') return topbar() + vReglages();
-  if (hote && S.screen === 'partie' && g.sub === 'gestion') return topbar() + vGestion(g);
+  const ch = chatActif(pub);
+  if (hote && S.screen === 'reglages') return topbar(false, ch) + vReglages();
+  if (hote && S.screen === 'partie' && g.sub === 'gestion') return topbar(false, ch) + vGestion(g);
   const f = { salon: voSalon, dist: voDist, table: voTable, debat: voDebat, vote: voVote, elim: voElim, mw: voMW, fin: voFin }[pub.phase];
   const corps = OL.sub === 'lieu' ? hChoixLieu('Tu te dévoiles', `<button class="back" data-act="ol-retour">${I.left} Retour</button>`) : f ? f(pub, priv, hote) : '';
-  return topbar(hote && S.screen === 'partie' && gestionPossible(g)) + bandeau(pub, hote) + corps;
+  return topbar(hote && S.screen === 'partie' && gestionPossible(g), ch) + bandeau(pub, hote) + corps;
 }
 function bandeau(pub, hote) {
   const dedans = pub.phase === 'salon' || pub.players.some(p => p.id === OL.uid);
@@ -2068,7 +2355,7 @@ function voSalon(pub, priv, hote) {
         <button class="icon sm" data-act="move" data-id="${esc(p.id)}" data-d="1" aria-label="Descendre ${esc(p.name)}" ${i === n - 1 ? 'disabled' : ''}>${I.down}</button>
         ${p.id === OL.uid ? '<span class="icon sm"></span>' : `<button class="icon sm danger" data-act="ol-renvoyer" data-id="${esc(p.id)}" aria-label="Retirer ${esc(p.name)}">${I.x}</button>`}` : ''}
       </span></li>`).join('');
-  const resume = r ? [esp ? "L'Espion" : 'Infiltrés', nomMode(r.jeu, r.mode), r.vote === 'secret' ? 'vote secret' : 'vote à voix haute', r.chrono ? `chrono ${fmt(r.chrono)}` : 'sans chrono'].join(' · ') : '';
+  const resume = r ? [esp ? "L'Espion" : 'Infiltrés', nomMode(r.jeu, r.mode), r.ecrit ? 'à distance, avec chat' : 'tous ensemble', r.vote === 'secret' ? 'vote secret' : 'vote à voix haute', r.chrono ? `chrono ${fmt(r.chrono)}` : 'sans chrono'].join(' · ') : '';
   return `<section class="screen">
     <div class="acces">
       <div><p class="eyebrow">Code de la partie</p><p class="code">${esc(OL.code)}</p></div>
@@ -2079,6 +2366,7 @@ function voSalon(pub, priv, hote) {
     <ol class="players">${rows}</ol>
     ${hote ? `<p class="hint">Si vous êtes ensemble, mettez la liste dans l'ordre où vous êtes assis.</p>` : ''}
     ${resume ? `<p class="note">${resume}</p>` : ''}
+    ${hDiscussion(pub)}
     ${sortie(hote)}
   </section>
   ${actions(hote ? `<button class="btn btn-ghost" data-act="goto" data-s="reglages">Réglages</button><button class="btn btn-primary" data-act="start" ${n < MINJ ? 'disabled' : ''}>${n < MINJ ? `Encore ${plural(MINJ - n, 'joueur', 'joueurs')}` : 'Lancer'}</button>`
@@ -2122,12 +2410,13 @@ function voTable(pub, priv, hote) {
   const esp = pub.jeu === 'espion', g = S.game;
   return `<section class="screen">
     <p class="eyebrow">Mission ${pub.mission} · Tour ${pub.round} · ${nomMode(pub.jeu, pub.mode)}</p>
-    ${hPremier(pub.jeu, pub.starter && nomDe(pub, pub.starter))}
+    ${pub.indices ? hTour(pub, hote) : hPremier(pub.jeu, pub.starter && nomDe(pub, pub.starter), pub.ecrit)}
     <div>${monBloc(pub, priv)}</div>
     ${hote && pub.fresh ? hFrais(pub.jeu) : ''}
     ${esp ? hEspion() : ''}
-    <h2 class="label">Le cercle · ${pub.players.filter(p => p.alive).length} en jeu</h2>
-    ${hCercle(pub.players, pub.starter, id => !joueurConnecte(id))}
+    <h2 class="label">${pub.indices ? 'Les indices' : 'Le cercle'} · ${pub.players.filter(p => p.alive).length} en jeu</h2>
+    ${hCercle(pub.players, pub.starter, id => !joueurConnecte(id), pub.indices, pub.indices ? pub.tour : undefined)}
+    ${hDiscussion(pub)}
     ${hote ? `<div class="tools ${esp ? '' : 'deux'}">${esp ? tLieux() : ''}
       <button class="tool" data-act="sub" data-sub="gestion">${I.users}<span>Joueurs</span></button>
       <button class="tool" data-act="stop">${I.flag}<span>Arrêter</span></button></div>`
@@ -2140,10 +2429,13 @@ function voDebat(pub, priv, hote) {
   return `<section class="screen center">
     ${hote ? `<button class="back" data-act="debat-back">${I.left} Retour</button>` : ''}
     <p class="eyebrow">${esp ? 'Questions' : 'Débat'} · Tour ${pub.round}</p>
-    ${hHorloge(t, pub.starter && nomDe(pub, pub.starter))}
+    ${hHorloge(t, !pub.indices && pub.starter && nomDe(pub, pub.starter))}
     ${hote ? hChronoBtns(t) : ''}
+    ${pub.ecrit ? `<div class="large gauche">${hDiscussion(pub)}</div>` : ''}
+    ${esp ? `<div class="large">${hEspion()}</div>` : ''}
+    ${pub.indices ? `<div class="large gauche"><h2 class="label">Les indices</h2>${hCercle(pub.players, null, id => !joueurConnecte(id), pub.indices, null)}</div>` : ''}
     <div class="large">${monBloc(pub, priv)}</div>
-    ${esp ? `<div class="large">${hEspion()}</div><div class="tools un large">${tLieux()}</div>` : ''}
+    ${esp ? `<div class="tools un large">${tLieux()}</div>` : ''}
   </section>
   ${hote ? actions('<button class="btn btn-primary" data-act="vote">Passer au vote</button>') : ''}`;
 }
@@ -2161,7 +2453,7 @@ function voVote(pub, priv, hote) {
       ${retour}
       <p class="eyebrow">Vote secret · Tour ${pub.round}${v.tie ? ` · Revote ${v.tie}` : ''}</p>
       <h1 class="title sm">Qui élimines&#8209;tu ?</h1>
-      <div class="vote-list">${choix.map(id => `<button class="vote-btn" data-act="ol-sel" data-id="${esc(id)}" ${pressed(sel === id)}><span>${esc(nomDe(pub, id))}</span><span class="x"></span></button>`).join('')}</div>
+      <div class="vote-list">${choix.map(id => `<button class="vote-btn" data-act="ol-sel" data-id="${esc(id)}" ${pressed(sel === id)}><span>${esc(nomDe(pub, id))}${hIndices(pub.indices, id)}</span><span class="x"></span></button>`).join('')}</div>
     </section>
     ${actions(`<button class="btn btn-primary" data-act="ol-voter" ${sel ? '' : 'disabled'}>${sel ? 'Voter contre ' + esc(nomDe(pub, sel)) : 'Choisis un joueur'}</button>`)}`;
   }
@@ -2171,6 +2463,7 @@ function voVote(pub, priv, hote) {
     <p class="eyebrow">Vote secret · Tour ${pub.round}</p>
     <h1 class="title sm">${faits.length}/${v.voters.length} ont voté</h1>
     ${hEtat(pub, v.voters, faits, 'A voté', 'Réfléchit')}
+    ${hDiscussion(pub)}
   </section>${hote ? actions(`<button class="btn btn-ghost" data-act="ol-clore" ${v.fait.length ? '' : 'disabled'}>Clore le vote maintenant</button>`) : ''}`;
 }
 function voElim(pub, priv, hote) {
@@ -2204,13 +2497,14 @@ function voFin(pub, priv, hote) {
       ${hote ? `<button class="tool" data-act="to-joueurs">${I.users}<span>Salon</span></button>
       <button class="tool" data-act="to-reglages">${I.refresh}<span>Réglages</span></button>` : ''}
     </div>
+    ${hDiscussion(pub)}
     ${hote ? '' : sortie(false)}
   </section>
   ${actions(hote ? `<button class="btn btn-primary" data-act="start" ${S.players.length < MINJ ? 'disabled' : ''}>Rejouer</button>` : '<button class="btn" disabled>En attente de l\'hôte</button>')}`;
 }
 function sigEnLigne() {
   const pub = enLigne() ? makePub() : OL.pub || {}, v = pub.vote || {}, g = S.game;
-  return ['ol', OL.role, enLigne() ? S.screen : '', enLigne() && g ? g.sub : '', pub.phase, pub.mission, pub.round, OL.sub, pub.dist && pub.dist.id, OL.ouvert, OL.envoi.vu, v.id, v.stage, v.tie, OL.envoi.vote && OL.envoi.vote.id, pub.mw && pub.mw.stage].join('/');
+  return ['ol', OL.role, enLigne() ? S.screen : '', enLigne() && g ? g.sub : '', pub.phase, pub.mission, pub.round, pub.tour === OL.uid, OL.sub, pub.dist && pub.dist.id, OL.ouvert, OL.envoi.vu, v.id, v.stage, v.tie, OL.envoi.vote && OL.envoi.vote.id, pub.mw && pub.mw.stage].join('/');
 }
 
 /* ───────── Actions ───────── */
