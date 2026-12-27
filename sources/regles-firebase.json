@@ -82,6 +82,29 @@
             ".validate": "newData.isString() && newData.val().length < 500"
           }
         },
+        "canaux": {
+          "$canal": {
+            ".validate": "$canal.matches(/^[vlmsf]$/)",
+            "$uid": { ".validate": "newData.val() === 0 || newData.val() === 1" }
+          }
+        },
+        "ouvert": {
+          "$canal": { ".validate": "$canal.matches(/^[vlmsf]$/) && newData.isBoolean()" }
+        },
+        "chat": {
+          "$canal": {
+            ".read": "auth != null && (($canal === 'v' && root.child('lg').child($code).child('joueurs').child(auth.uid).exists()) || root.child('lg').child($code).child('canaux').child($canal).child(auth.uid).exists())",
+            ".validate": "$canal.matches(/^[vlmsf]$/)",
+            "$message": {
+              ".write": "auth != null && !data.exists() && newData.exists() && root.child('lg').child($code).child('ouvert').child($canal).val() === true && root.child('lg').child($code).child('canaux').child($canal).child(auth.uid).val() === 1",
+              ".validate": "newData.hasChildren(['u', 'm', 't'])",
+              "u": { ".validate": "newData.val() === auth.uid || (newData.val() === '*' && root.child('lg').child($code).child('hote').val() === auth.uid)" },
+              "m": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+              "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+              "$autre": { ".validate": false }
+            }
+          }
+        },
         "$autre": { ".validate": false }
       }
     }
