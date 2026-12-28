@@ -84,17 +84,17 @@
         },
         "canaux": {
           "$canal": {
-            ".validate": "$canal.matches(/^[vlmsf]$/)",
+            ".validate": "$canal.matches(/^[vlmsfa]$/)",
             "$uid": { ".validate": "newData.val() === 0 || newData.val() === 1" }
           }
         },
         "ouvert": {
-          "$canal": { ".validate": "$canal.matches(/^[vlmsf]$/) && newData.isBoolean()" }
+          "$canal": { ".validate": "$canal.matches(/^[vlmsfa]$/) && newData.isBoolean()" }
         },
         "chat": {
           "$canal": {
             ".read": "auth != null && (($canal === 'v' && root.child('lg').child($code).child('joueurs').child(auth.uid).exists()) || root.child('lg').child($code).child('canaux').child($canal).child(auth.uid).exists())",
-            ".validate": "$canal.matches(/^[vlmsf]$/)",
+            ".validate": "$canal.matches(/^[vlmsfa]$/)",
             "$message": {
               ".write": "auth != null && !data.exists() && newData.exists() && root.child('lg').child($code).child('ouvert').child($canal).val() === true && root.child('lg').child($code).child('canaux').child($canal).child(auth.uid).val() === 1",
               ".validate": "newData.hasChildren(['u', 'm', 't'])",
