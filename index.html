@@ -2055,11 +2055,12 @@ async function rejoindrePartie() {
     const moi = await Net.connecter(CFG);
     const info = await Net.lire(code);
     const autres = Object.entries(info.joueurs).filter(([id]) => id !== moi);
+    const meme = autres.find(([, j]) => norm(j.nom) === norm(nom)); // même prénom : c'est sans doute moi, sur un autre appareil
     let non = '';
     if (!info.hote) non = `Aucune partie avec le code ${code}.`;
     else if (info.hote === moi) non = "C'est ta propre partie : reprends-la avec le bouton ci-dessous.";
-    else if (autres.length >= MAXJ) non = 'La partie est complète (20 joueurs).';
-    else if (autres.some(([, j]) => norm(j.nom) === norm(nom))) non = `${nom} est déjà pris dans cette partie. Ajoute une initiale.`;
+    else if (autres.length >= MAXJ && !meme) non = 'La partie est complète (20 joueurs).';
+    else if (meme && (meme[0] === info.hote || meme[1].en !== false)) non = `${nom} est déjà connecté dans cette partie. Si c'est toi, ferme l'autre page et réessaie. Sinon, ajoute une initiale.`;
     if (non) { setBusy(null); return erreurOL(non); }
     if (!info.joueurs[moi]) await Net.rejoindre(code, nom);
     save();
@@ -2146,6 +2147,8 @@ function surJoueurs(brut) {
   const connus = [...(g ? g.players : S.players), ...S.attente];
   Object.keys(map).sort((a, b) => (map[a].t || 0) - (map[b].t || 0)).forEach(id => {
     if (connus.some(p => p.id === id)) return;
+    const ancien = connus.find(p => p.id !== OL.uid && norm(p.name) === norm(map[id].nom) && !joueurConnecte(p.id));
+    if (ancien) return rendrePlace(ancien, id);
     const p = { id, name: nomLibre(map[id].nom, connus.map(x => x.name)) };
     connus.push(p);
     if (g || S.players.length >= MAXJ) { S.attente.push(p); toast(`${p.name} attend d'entrer.`); }
@@ -2158,6 +2161,18 @@ function surJoueurs(brut) {
   });
   fixRoles();
   render();
+}
+/* Un joueur hors ligne revient d'un autre navigateur avec le même prénom : il reprend sa place, son mot et ses points.
+   Les identifiants Firebase sont longs et uniques : on peut les remplacer partout d'un coup. */
+function rendrePlace(p, id) {
+  const vieux = p.id, changer = o => {
+    if (Array.isArray(o)) { o.forEach((x, i) => { if (x === vieux) o[i] = id; else if (x && typeof x === 'object') changer(x); }); return; }
+    Object.keys(o).forEach(k => { const x = o[k]; if (x === vieux) o[k] = id; else if (x && typeof x === 'object') changer(x); if (k === vieux) { o[id] = o[k]; delete o[k]; } });
+  };
+  p.id = id; changer(S);
+  delete OL.joueurs[vieux];
+  Net.retirer(OL.code, vieux).catch(() => {});
+  toast(`${p.name} est de retour.`);
 }
 function surEnvois(map) {
   let bouge = false;
@@ -2279,6 +2294,7 @@ function envoyerLieu(l) {
 }
 
 /* ───────── Écrans ───────── */
+const hAppli = () => (/FBAN|FBAV|FB_IAB|Instagram|Messenger/i.test(navigator.userAgent) ? '<p class="note">Tu es dans le navigateur de Messenger ou d\'Instagram. Pour ne pas perdre ta place, ouvre ce lien dans Safari ou Chrome : menu ⋯, puis « Ouvrir dans le navigateur ».</p>' : '');
 function vEnLigne() {
   const sess = lireJson(KEY_OL), code = codeDuLien();
   if (!enLigneDispo()) return `<section class="screen">
@@ -2306,6 +2322,7 @@ function vEnLigne() {
     <div class="ou"><span>ou</span></div>
     <button class="btn" data-act="ol-creer">${I.plus} Créer une partie</button>
     <p class="hint">Celui qui crée la partie est l'hôte : il lance les missions et les votes. Son écran doit rester allumé.</p>
+    ${hAppli()}
     ${sess ? `<button class="link" data-act="ol-reprendre">Reprendre la partie ${esc(sess.code)}</button>` : ''}
   </section>`;
 }
