@@ -117,6 +117,81 @@
         },
         "$autre": { ".validate": false }
       }
+    },
+    "pm": {
+      "$code": {
+        ".write": "auth != null && ((data.exists() && data.child('hote').val() === auth.uid) || ((!data.exists() || data.child('cree').val() < now - 43200000) && newData.child('hote').val() === auth.uid))",
+        ".validate": "$code.matches(/^[A-Z]{6}$/) && newData.hasChildren(['hote', 'cree'])",
+        "hote": { ".read": "auth != null", ".validate": "newData.isString() && (newData.val() === auth.uid || (data.val() === auth.uid && root.child('pm').child($code).child('joueurs').child(newData.val()).exists()))" },
+        "cree": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "pub": { ".read": "auth != null", ".validate": "newData.isString() && newData.val().length < 60000" },
+        "priv": {
+          "$uid": { ".read": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 3000" }
+        },
+        "joueurs": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('pm').child($code).child('hote').exists()",
+            ".validate": "newData.hasChildren(['nom', 't'])",
+            "nom": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 16" },
+            "en": { ".validate": "newData.isBoolean()" },
+            "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$autre": { ".validate": false }
+          }
+        },
+        "envois": {
+          ".read": "auth != null && root.child('pm').child($code).child('hote').val() === auth.uid",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('pm').child($code).child('joueurs').child($uid).exists())",
+            ".validate": "newData.isString() && newData.val().length < 800"
+          }
+        },
+        "jetons": {
+          "$jeton": { ".validate": "$jeton.matches(/^[a-z0-9]{12}$/) && newData.isString() && newData.val().length < 60" }
+        },
+        "ouvert": {
+          "$jeton": { "$qui": { ".validate": "newData.val() === true" } }
+        },
+        "oeuvres": {
+          "$jeton": {
+            ".read": "auth != null && (root.child('pm').child($code).child('jetons').child($jeton).val() === auth.uid || (root.child('pm').child($code).child('joueurs').child(auth.uid).exists() && (root.child('pm').child($code).child('ouvert').child($jeton).child('tous').val() === true || root.child('pm').child($code).child('ouvert').child($jeton).child(auth.uid).val() === true)))",
+            ".write": "auth != null && newData.exists() && root.child('pm').child($code).child('jetons').child($jeton).val() === auth.uid && !root.child('pm').child($code).child('ouvert').child($jeton).exists()",
+            ".validate": "newData.isString() && newData.val().length < 170000"
+          }
+        },
+        "reac": {
+          ".read": "auth != null && root.child('pm').child($code).child('joueurs').child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('pm').child($code).child('joueurs').child($uid).exists())",
+            ".validate": "newData.hasChildren(['e', 'n'])",
+            "e": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 20" },
+            "n": { ".validate": "newData.isNumber()" },
+            "$autre": { ".validate": false }
+          }
+        },
+        "photo": {
+          ".read": "auth != null && root.child('pm').child($code).child('joueurs').child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('pm').child($code).child('joueurs').child($uid).exists())",
+            ".validate": "newData.isString() && newData.val().length < 24000 && (newData.val() === '-' || newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/))"
+          }
+        },
+        "passe": {
+          "$uid": { ".read": "auth != null && auth.uid === $uid", ".validate": "newData.isString() && newData.val().length < 200000" }
+        },
+        "chat": {
+          ".read": "auth != null && root.child('pm').child($code).child('joueurs').child(auth.uid).exists()",
+          "$message": {
+            ".write": "auth != null && !data.exists() && newData.exists() && root.child('pm').child($code).child('joueurs').child(auth.uid).exists()",
+            ".validate": "newData.hasChildren(['u', 'm', 't'])",
+            "u": { ".validate": "newData.val() === auth.uid" },
+            "m": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
+            "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$autre": { ".validate": false }
+          }
+        },
+        "$autre": { ".validate": false }
+      }
     }
   }
 }
