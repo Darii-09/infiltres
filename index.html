@@ -440,6 +440,9 @@ html.fige, html.fige body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
 }
+
+/* Dans Tavlo : le nom du jeu laisse la place aux boutons sur un téléphone étroit */
+@media (max-width: 460px) { .top.tavlo .logo { display: none; } .top.tavlo .top-actions { flex: 1; justify-content: space-between; } }
 </style>
 </head>
 <body>
@@ -476,8 +479,10 @@ const DATA = JSON.parse(document.getElementById('data-paires').textContent);
 const CATS = DATA.cats;
 const LIST = DATA.pairs; // [catIndex, motA, motB, difficile]
 const LIEUX = JSON.parse(document.getElementById('data-lieux').textContent);
-const KEY = 'infiltres2.local';        // soirée « un seul téléphone »
-const KEY_HOTE = 'infiltres2.hote';    // soirée en ligne, sur le téléphone de l'hôte
+// Dans Tavlo (voir tavlo.js), la partie et les réglages sont rangés à part : ils ne se mélangent pas à ceux de La Table
+const DANS_TAVLO = window.parent !== window && /[?&]tavlo\b/.test(location.search), RANGE = DANS_TAVLO ? 'infiltres2.tavlo.' : 'infiltres2.';
+const KEY = RANGE + 'local';        // soirée « un seul téléphone »
+const KEY_HOTE = RANGE + 'hote';    // soirée en ligne, sur le téléphone de l'hôte
 const KEY_VUES = 'infiltres2.vues';    // paires et lieux déjà joués
 const KEY_AMB = 'infiltres2.ambiance';
 const MINJ = 3, MAXJ = 20;
@@ -520,6 +525,7 @@ const I = {
   right: SVG('<path d="m9 6 6 6-6 6"/>'),
   phone: SVG('<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'),
   phones: SVG('<rect x="2.5" y="5" width="8" height="15" rx="1.6"/><rect x="13.5" y="5" width="8" height="15" rx="1.6"/><path d="M6 17h1M17 17h1"/>'),
+  regl: SVG('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'),
   bulle: SVG('<path d="M4 5h16v11H10l-4.5 4V16H4z"/>'),
   share: SVG('<path d="M12 15V3M8 6.5 12 3l4 3.5M5 11v8a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-8"/>')
 };
@@ -567,8 +573,10 @@ function suggestRoles(n, mwOn) {
   mw = Math.min(mw, total);
   return { u: total - mw, mw };
 }
-function fixRoles() {
-  const st = S.settings, n = S.players.length, max = maxIntrus(n);
+/* Dans Tavlo, on règle avant que tout le monde soit entré : on compte les gens du salon */
+const effectif = () => Tavlo.actif && enLigne() ? Tavlo.combien() : S.players.length;
+function fixRoles(n = effectif()) {
+  const st = S.settings, max = maxIntrus(n);
   st.nbE = st.autoE ? Math.min(max, n >= 8 ? 2 : 1) : Math.max(1, Math.min(st.nbE, max));
   if (st.auto) { const r = suggestRoles(n, st.mwOn); st.nbU = r.u; st.nbMW = r.mw; return; }
   st.nbMW = st.mwOn ? Math.max(1, Math.min(st.nbMW, max)) : 0;
@@ -663,7 +671,7 @@ function remettre(quoi) {
 /* ───────── Déroulement ───────── */
 function startGame() {
   if (S.players.length < MINJ) return;
-  fixRoles();
+  fixRoles(S.players.length);
   const st = S.settings, espion = st.jeu === 'espion';
   const pair = tirer(st.jeu);
   const role = {};
@@ -873,10 +881,11 @@ function updateClock() {
 const MENU = /^\/infiltres\//.test(location.pathname) ? '../' : '';   // le menu « La Table », quand le site est à sa place
 function topbar(gestion, chat) {
   const nuit = document.documentElement.getAttribute('data-ambiance') === 'nuit';
-  return `<header class="top">
+  return `<header class="top ${Tavlo.actif ? 'tavlo' : ''}">
     <p class="logo">INFILTRÉ<b>S</b></p>
     <nav class="top-actions" aria-label="Menu">
       ${gestion ? `<button class="icon" data-act="sub" data-sub="gestion" aria-label="Ajouter ou retirer un joueur">${I.users}</button>` : ''}
+      ${Tavlo.actif && enLigne() && !Tavlo.regl && S.screen === 'partie' ? `<button class="icon" data-act="tavlo-reglages" aria-label="Réglages">${I.regl}</button>` : ''}
       ${chat ? `<button class="icon chat-b" data-act="chat-ouvrir" aria-label="Ouvrir la discussion">${I.bulle}<span class="bulle" data-chat-n hidden></span></button>` : ''}
       <button class="icon" data-act="view" data-v="scores" aria-label="Scores de la soirée">${I.trophy}</button>
       <button class="icon" data-act="view" data-v="regles" aria-label="Règles du jeu">${I.help}</button>
@@ -954,7 +963,7 @@ function stepper(key, val, min, max, label) {
 }
 function vReglages() {
   fixRoles();
-  const st = S.settings, n = S.players.length, max = maxIntrus(n), espion = st.jeu === 'espion', ol = enLigne();
+  const st = S.settings, n = effectif(), max = maxIntrus(n), espion = st.jeu === 'espion', ol = enLigne(), T = Tavlo.actif, enMission = T && enCours();
   const civ = espion ? n - st.nbE : n - st.nbU - st.nbMW;
   const auto = espion ? st.autoE : st.auto;
   const roles = espion
@@ -984,9 +993,10 @@ function vReglages() {
   }
   const chrono = espion ? st.chronoE : st.chrono;
   return `<section class="screen">
-    <button class="back" data-act="goto" data-s="${ol ? 'salon' : 'joueurs'}">${I.left} ${ol ? 'Salon' : 'Joueurs'}</button>
+    ${T ? `<button class="back" data-act="tavlo-fermer">${I.left} Retour</button>` : `<button class="back" data-act="goto" data-s="${ol ? 'salon' : 'joueurs'}">${I.left} ${ol ? 'Salon' : 'Joueurs'}</button>`}
     <p class="eyebrow">Mission ${S.missions + 1} · ${plural(n, 'agent', 'agents')}</p>
     <h1 class="title sm">Réglages</h1>
+    ${enMission ? '<p class="note">La mission continue. Ces réglages serviront à la suivante.</p>' : ''}
 
     <div class="group">
       <h2 class="label">Jeu</h2>
@@ -1015,9 +1025,9 @@ function vReglages() {
     </div>
 
     ${ol ? `<div class="group">
-      <h2 class="label">Où êtes-vous ?</h2>
-      ${seg('ecrit', [['oui', 'À distance'], ['non', 'Ensemble']])}
-      <p class="hint">${st.ecrit === 'non' ? 'Vous êtes dans la même pièce : tout se dit à voix haute, sans chat.' : espion ? 'Vous posez vos questions et répondez dans le chat.' : 'Chacun écrit son indice à son tour, puis vous discutez dans le chat.'}</p>
+      <h2 class="label">${T ? 'Les indices' : 'Où êtes-vous ?'}</h2>
+      ${seg('ecrit', T ? [['oui', 'Écrits'], ['non', 'À voix haute']] : [['oui', 'À distance'], ['non', 'Ensemble']])}
+      <p class="hint">${T && st.ecrit === 'non' ? 'Tout se dit à voix haute : dans la même pièce, ou avec la voix de Tavlo.' : st.ecrit === 'non' ? 'Vous êtes dans la même pièce : tout se dit à voix haute, sans chat.' : espion ? 'Vous posez vos questions et répondez dans le chat.' : 'Chacun écrit son indice à son tour, puis vous discutez dans le chat.'}</p>
     </div>` : ''}
 
     <div class="group">
@@ -1034,7 +1044,7 @@ function vReglages() {
 
     <div class="group">${mots}</div>
   </section>
-  ${actions(`<button class="btn btn-primary" data-act="start" ${n < MINJ ? 'disabled' : ''}>${n < MINJ ? `Encore ${plural(MINJ - n, 'joueur', 'joueurs')}` : espion ? 'Distribuer le lieu' : 'Distribuer les mots'}</button>`)}`;
+  ${T ? actions(enMission ? '<button class="btn btn-primary" data-act="tavlo-fermer">Revenir à la mission</button>' : '<button class="btn btn-primary" data-act="tavlo-rejouer">Rejouer avec ces réglages</button>') : actions(`<button class="btn btn-primary" data-act="start" ${n < MINJ ? 'disabled' : ''}>${n < MINJ ? `Encore ${plural(MINJ - n, 'joueur', 'joueurs')}` : espion ? 'Distribuer le lieu' : 'Distribuer les mots'}</button>`)}`;
 }
 
 /* d : { nom, role, mot, jeu }. mode : 'anim' (se déclassifie) ou 'hold' (maintenir pour lire) */
@@ -1450,6 +1460,7 @@ function render() {
   HOLD = null;
   let html;
   if (OL.role) html = vEnPartie();
+  else if (Tavlo.actif) html = Tavlo.vueAttente();
   else {
     const g = G();
     if (S.screen === 'partie' && !g) S.screen = 'joueurs';
@@ -1554,7 +1565,7 @@ const A = {
     render();
   },
   step(d) {
-    const st = S.settings, max = maxIntrus(S.players.length);
+    const st = S.settings, max = maxIntrus(effectif());
     if (d.k === 'nbE') { st.autoE = false; st.nbE = Math.max(1, Math.min(max, st.nbE + +d.d)); return render(); }
     st.auto = false;
     if (d.k === 'nbU') st.nbU = Math.max(st.mwOn ? 0 : 1, Math.min(max - st.nbMW, st.nbU + +d.d));
@@ -1562,7 +1573,7 @@ const A = {
     render();
   },
   'toggle-mw'() {
-    const st = S.settings, max = maxIntrus(S.players.length);
+    const st = S.settings, max = maxIntrus(effectif());
     st.mwOn = !st.mwOn;
     if (!st.auto) {
       if (st.mwOn) { st.nbMW = 1; if (st.nbU + 1 > max) st.nbU = Math.max(0, max - 1); }
@@ -1988,13 +1999,190 @@ $champ.addEventListener('input', () => dire(''));
 if (window.visualViewport) ['resize', 'scroll'].forEach(t => window.visualViewport.addEventListener(t, tailleChat));
 </script>
 <script>
+/* ═════════ Dans Tavlo ═════════
+   Tavlo ouvre ce jeu dans un cadre, à l'adresse « ?tavlo ». C'est lui qui connaît les joueurs, le chef et les
+   réglages : ici, plus de prénom à taper, de code à recopier ni de salon à remplir. Même langage que le Loup-Garou.
+   Tavlo → jeu  { type: 'tavlo', nom, chef, chefNom, hote, hoteNom, lancer, code, mode, options, joueurs }, puis 'tavlo-fin' quand le chef arrête tout
+                hote : cet appareil fait tourner la partie. lancer : numéro du dernier « Commencer » touché au salon.
+   jeu → Tavlo  'tavlo-pret', 'tavlo-code' (la partie est ouverte), 'tavlo-reglages' (changés en jeu),
+                'tavlo-partie' (une mission commence)
+   Hors de Tavlo, rien de tout ça ne sert. */
+const ORIGINES_TAVLO = /^(https:\/\/([a-z0-9-]+\.)*jouonsca\.workers\.dev|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+const ATTENTE_MAX = 15000; // au-delà, on part sans ceux qui n'arrivent pas
+const Tavlo = {
+  actif: DANS_TAVLO, ici: null, origine: '', attend: 0, blocage: '', recu: '', local: 0, enCours: false, minuterie: null, regl: false, main: null, essais: 0, erreur: '',
+
+  demarrer() {
+    addEventListener('message', e => {
+      if (e.source !== window.parent || !ORIGINES_TAVLO.test(e.origin) || !e.data) return;
+      if (e.data.type === 'tavlo-fin') { this.ici = null; if (enLigne()) this.fermer(); return; } // arrêtée au salon : on efface la partie du serveur
+      if (e.data.type !== 'tavlo') return;
+      this.origine = e.origin; this.ici = e.data;
+      this.regler(); this.suivre(); render();
+    });
+    const bonjour = () => { if (this.ici) return; try { window.parent.postMessage({ type: 'tavlo-pret', v: 1 }, '*'); } catch (e) {} setTimeout(bonjour, 1500); }; // « * » : ce message ne contient rien
+    bonjour(); setInterval(() => this.suivre(), 4000); // réessaie tout seul après une coupure
+  },
+  dire(o) { if (this.origine) window.parent.postMessage(o, this.origine); },
+  nom() { return String((this.ici && this.ici.nom) || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Agent'; },
+  chef() { return !!(this.ici && (this.ici.chef || (enLigne() && !this.ici.chefNom))); },
+  nomChef() { return (this.ici && (this.ici.chefNom || this.ici.hoteNom)) || "l'hôte"; },
+
+  /* ───────── Être au bon endroit : ouvrir la partie ou la rejoindre ───────── */
+  async suivre() {
+    if (!this.ici || this.enCours) return;
+    this.enCours = true;
+    try { await this.pas(this.ici); this.erreur = ''; } catch (e) { this.erreur = msgErreur(e); render(); }
+    this.enCours = false;
+  },
+  async pas(d) {
+    if (enLigne() && !d.hote) {
+      if (d.chef) return this.dire({ type: 'tavlo-code', code: OL.code });        // on vient de prendre la main
+      if (!d.code || d.code === OL.code) return;
+      this.fermer();                                                              // la partie a repris chez le nouveau chef
+    }
+    if (OL.role && !this.main && !d.hote && (!d.code || OL.code === d.code)) return;
+    await chargerNet();
+    const moi = await Net.connecter(CFG), nom = this.nom(), sess = !OL.role && lireJson(KEY_OL);
+    if (this.main && d.chef) return this.prendre(d, nom, moi);
+    if (d.hote) {
+      const base = sess && sess.role === 'hote' && loadLocal(KEY_HOTE);
+      if (base && base.code === sess.code && (d.code === sess.code || (!d.code && base.lance === d.lancer)) && (await Net.lire(sess.code)).hote === moi) {
+        S = hydrate(base); sanitize(); entrer('hote', sess.code, nom, moi);
+      }
+      if (enLigne() && !d.code && S.lance && d.lancer > S.lance) this.fermer();    // arrêtée puis relancée : autre partie
+      const garde = OL.role === 'invite' ? this.heritage() : {};                   // l'ancien appareil a lâché : les scores de la soirée continuent ici
+      if (OL.role === 'invite') this.partirDIci();
+      if (!enLigne()) await this.ouvrir(nom, moi, 0, garde);
+      if (d.code !== OL.code) this.dire({ type: 'tavlo-code', code: OL.code });
+      if (d.lancer > (S.lance || 0)) { S.lance = d.lancer; this.rassembler(); }
+      return;
+    }
+    if (!d.code || (OL.role && OL.code === d.code)) return;
+    if (OL.role) this.partirDIci();
+    const info = await Net.lire(d.code);
+    if (!info.hote || info.hote === moi) return;                                  // pas encore ouverte : on réessaie dans un instant
+    if (!info.joueurs[moi]) {
+      const double = Object.values(info.joueurs).some(j => norm(j.nom) === norm(nom) && j.en !== false);
+      if (double && ++this.essais < 3) return;                                    // mon ancienne page n'est pas encore partie
+      await Net.rejoindre(d.code, nom);
+    }
+    this.essais = 0; entrer('invite', d.code, nom, moi);
+  },
+  async ouvrir(nom, moi, lance, garde) {
+    const code = await Net.creer(nom, JSON.stringify({ v: 2, phase: 'salon', roster: [{ id: moi, name: nom }] }));
+    S = Object.assign(defaultState(), { settings: Object.assign(defaultSettings(), { vote: 'secret' }), players: [{ id: moi, name: nom }], screen: 'salon', code, lance }, garde || {});
+    this.regler(true); entrer('hote', code, nom, moi);
+  },
+  heritage() {
+    const pub = OL.pub || {}, scores = {};
+    (pub.scores || []).forEach(r => { scores[norm(r.name) || r.name] = { name: r.name, pts: r.pts, wins: r.wins, games: r.games }; });
+    return { scores, missions: pub.missions || 0 };
+  },
+  partirDIci() { const c = OL.code; sortirEnLigne(); Net.quitter(c).catch(() => {}); },
+  fermer() { const c = OL.code; this.attend = 0; this.regl = false; clearInterval(this.minuterie); sortirEnLigne(); Net.fermer(c).catch(() => {}); },
+  /* Le chef de Tavlo a changé : entre deux missions, son appareil reprend la partie avec les scores. Pendant une mission, rien ne bouge. */
+  async prendre(d, nom, moi) {
+    const quoi = this.main, garde = this.heritage();
+    this.main = null;
+    if (OL.role) this.partirDIci();
+    await this.ouvrir(nom, moi, d.lancer, garde);
+    this.dire({ type: 'tavlo-code', code: OL.code });
+    if (quoi === 'jouer') this.rassembler(); else { this.regl = true; render(); }
+  },
+
+  /* ───────── Lancer : on attend que tout le monde soit là, puis la mission commence ───────── */
+  attendus() { return ((this.ici && this.ici.joueurs) || []).filter(n => norm(n) !== norm(this.nom())); },
+  present(n) { return S.players.some(p => norm(p.name) === norm(n) && joueurConnecte(p.id)); },
+  combien() { return Math.max(S.players.length + S.attente.length, this.attendus().length + 1); },
+  rassembler() {
+    clearInterval(this.minuterie); this.attend = Date.now(); this.blocage = ''; this.regl = false; modal = null;
+    while (S.attente.length && S.players.length < MAXJ) S.players.push(S.attente.shift());
+    S.game = null; S.screen = 'salon'; S.view = null; render();
+    this.minuterie = setInterval(() => this.verifier(), 300); this.verifier();
+  },
+  verifier() {
+    if (!enLigne() || !this.attend) return clearInterval(this.minuterie);
+    if (this.attendus().every(n => this.present(n)) || Date.now() - this.attend > ATTENTE_MAX) this.partir(); else render();
+  },
+  partir() {
+    clearInterval(this.minuterie); this.attend = 0;
+    S.players.filter(p => !joueurConnecte(p.id)).forEach(p => { delete OL.joueurs[p.id]; Net.retirer(OL.code, p.id).catch(() => {}); }); // s'ils reviennent, ils jouent la mission suivante
+    S.players = S.players.filter(p => joueurConnecte(p.id));
+    if (!S.assis) { const L = ((this.ici || {}).joueurs || []).map(norm), place = p => { const i = L.indexOf(norm(p.name)); return i < 0 ? 99 : i; }; S.players.sort((a, b) => place(a) - place(b)); S.assis = 1; } // l'ordre du salon
+    this.blocage = S.players.length < MINJ ? `Il manque ${plural(MINJ - S.players.length, 'joueur', 'joueurs')} : il faut être au moins ${MINJ}.` : '';
+    if (this.blocage) return render();
+    startGame();
+  },
+
+  /* ───────── Les réglages : les mêmes au salon et dans le jeu ───────── */
+  regler(force) {
+    const d = this.ici, o = d && d.options;
+    if (!o || typeof o !== 'object' || !(force || enLigne())) return;
+    const t = JSON.stringify([d.mode, o]);
+    if (!force && t === this.recu) return;
+    if (!force && Date.now() - this.local < 1200) { clearTimeout(this.plusTard); this.plusTard = setTimeout(() => this.regler(), 1300); return; } // on vient d'y toucher ici
+    this.recu = t;
+    const st = S.settings, un = (v, L, x) => L.includes(v) ? v : x, nb = (v, min) => Math.max(min, Math.min(9, parseInt(v, 10) || 0));
+    st.jeu = d.mode === 'espion' ? 'espion' : 'mots';
+    st.mode = un(o.suite, ['normal', 'changeants'], 'normal'); st.vote = un(o.vote, ['oral', 'secret'], 'secret'); st.ecrit = un(o.ecrit, ['oui', 'non'], 'oui');
+    st.chrono = un(o.chrono, [0, 60, 120, 180, 300], 120); st.chronoE = un(o.chronoE, [0, 300, 480, 600], 480); st.diff = un(o.diff, ['mix', 'facile', 'difficile'], 'mix');
+    st.mwOn = o.mw !== false; st.auto = o.u === 'auto' || o.u === undefined; if (!st.auto) { st.nbU = nb(o.u, st.mwOn ? 0 : 1); st.nbMW = nb(o.w, 1); }
+    st.autoE = o.e === 'auto' || o.e === undefined; if (!st.autoE) st.nbE = nb(o.e, 1);
+    const c = Array.isArray(o.cats) ? CATS.map((_, i) => i).filter(i => o.cats.includes(CATS[i])) : [];
+    st.cats = c.length === CATS.length ? [] : c;
+    fixRoles();
+  },
+  options() {
+    const st = S.settings;
+    return { suite: st.mode, vote: st.vote, ecrit: st.ecrit, chrono: st.chrono, chronoE: st.chronoE, diff: st.diff, mw: !!st.mwOn, u: st.auto ? 'auto' : String(st.nbU), w: String(Math.max(1, st.nbMW)), e: st.autoE ? 'auto' : String(st.nbE), cats: CATS.filter((_, i) => !st.cats.length || st.cats.includes(i)) };
+  },
+  // Appelé après chaque réglage changé dans le jeu : le salon de Tavlo suit
+  partager() {
+    if (!this.actif || !enLigne()) return;
+    this.local = Date.now(); clearTimeout(this.envoi);
+    this.envoi = setTimeout(() => { if (enLigne()) this.dire({ type: 'tavlo-reglages', mode: S.settings.jeu, options: this.options() }); }, 250);
+  },
+
+  /* ───────── Écrans ───────── */
+  vueAttente() {
+    const d = this.ici;
+    return topbar() + attente('Infiltrés', !d || d.hote || this.main ? 'La mission se prépare…' : `${esc(this.nomChef())} prépare la mission…`, this.erreur ? `<p class="lede">${this.erreur} On réessaie tout seul.</p>` : '');
+  },
+  // Entre deux missions : qui est là, puis « Rejouer » et « Réglages » pour le chef
+  vueSalon(pub, hote) {
+    const ids = pub.roster.map(p => p.id), L = hote ? this.attendus() : [], la = L.filter(n => this.present(n)).length;
+    const [t, s] = hote ? (this.attend ? ['On se réunit', L.length ? `${la} sur ${L.length} ${la > 1 ? 'sont là' : 'est là'}. La mission commence toute seule.` : 'La mission commence.'] : this.blocage ? ['Pas encore prêt', this.blocage] : ['Mission arrêtée', 'Relance quand tu veux, tout le monde est encore là.'])
+      : pub.arret ? ['Mission arrêtée', `En attente de ${esc(this.nomChef())}.`] : ['On se réunit', 'La mission commence dans un instant.'];
+    return `<section class="screen">
+      <p class="eyebrow">${plural(ids.length, 'agent', 'agents')}</p>
+      <h1 class="title sm">${t}</h1>
+      <p class="lede">${s}</p>
+      <ol class="circle">${pub.roster.map((p, i) => `<li class="crow"><span class="pnum">${pad2(i + 1)}</span><span class="pname">${esc(p.name)}</span><span class="tag ${joueurConnecte(p.id) ? 'first' : 'wait'}">${joueurConnecte(p.id) ? 'Là' : 'Hors ligne'}</span></li>`).join('')}</ol>
+      ${hDiscussion(pub)}
+    </section>${hote && this.attend ? actions('<button class="btn btn-ghost" data-act="tavlo-sans-attendre">Commencer sans attendre</button>') : this.chef() && (hote || pub.arret) ? this.basChef() : ''}`;
+  },
+  basChef: () => actions(`<button class="btn btn-ghost" data-act="tavlo-reglages">Réglages</button><button class="btn btn-primary" data-act="tavlo-rejouer">Rejouer</button>`),
+  finMission(pub) {
+    return `<div class="tools un"><button class="tool" data-act="view" data-v="scores">${I.trophy}<span>Scores</span></button></div>${hDiscussion(pub)}</section>${this.chef() ? this.basChef() : actions(`<button class="btn" disabled>En attente de ${esc(this.nomChef())}</button>`)}`;
+  }
+};
+Object.assign(A, {
+  'tavlo-reglages'() { if (!enLigne()) { Tavlo.main = 'regler'; return Tavlo.suivre(); } Tavlo.regl = true; render(); },
+  'tavlo-fermer'() { Tavlo.regl = false; render(); },
+  'tavlo-rejouer'() { if (!enLigne()) { Tavlo.main = 'jouer'; return Tavlo.suivre(); } Tavlo.rassembler(); },
+  'tavlo-sans-attendre'() { if (enLigne() && Tavlo.attend) Tavlo.partir(); }
+});
+if (Tavlo.actif) ['set', 'step', 'toggle-mw', 'auto', 'cat-all', 'cat'].forEach(nom => { const base = A[nom]; A[nom] = d => { base(d); Tavlo.partager(); }; });
+</script>
+<script>
 /* ═════════ Chacun son téléphone ═════════
    Le téléphone de l'hôte fait tourner la partie (le même moteur que sur un seul téléphone).
    Il publie deux choses : « pub », ce que tout le monde peut voir, et « priv », le dossier de chacun,
    que seul son propriétaire peut lire. Les autres téléphones affichent pub + priv et renvoient
    leurs choix (vu, vote, mot, lieu) à l'hôte. */
 const CFG = window.INFILTRES_FIREBASE || null;
-const KEY_OL = 'infiltres2.enligne', KEY_NOM = 'infiltres2.nom';
+const KEY_OL = RANGE + 'enligne', KEY_NOM = 'infiltres2.nom';
 const enLigneDispo = () => !!CFG;
 const lireJson = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const ecrire = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} };
@@ -2116,7 +2304,7 @@ function sortirEnLigne(message) {
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   S = hydrate(loadLocal()); sanitize(); S.screen = 'accueil'; modal = null;
   render();
-  if (message) toast(message);
+  if (message && !Tavlo.actif) toast(message);
 }
 /* Garde l'écran de l'hôte allumé : c'est lui qui fait avancer la partie */
 async function veiller() {
@@ -2152,7 +2340,7 @@ function surJoueurs(brut) {
     const p = { id, name: nomLibre(map[id].nom, connus.map(x => x.name)) };
     connus.push(p);
     if (g || S.players.length >= MAXJ) { S.attente.push(p); toast(`${p.name} attend d'entrer.`); }
-    else { S.players.push(p); toast(`${p.name} est arrivé.`); }
+    else { S.players.push(p); if (!Tavlo.actif) toast(`${p.name} est arrivé.`); }
   });
   connus.filter(p => !map[p.id]).forEach(p => {
     if (S.attente.some(x => x.id === p.id)) S.attente = S.attente.filter(x => x.id !== p.id);
@@ -2221,6 +2409,7 @@ function makePub() {
   const g = S.screen === 'partie' ? S.game : null, st = S.settings;
   const pub = { v: 2, missions: S.missions, scores: classement(), phase: g ? g.phase : 'salon', roster: S.players.map(p => ({ id: p.id, name: p.name })) };
   if (!g) {
+    if (Tavlo.actif && !Tavlo.attend) pub.arret = 1;
     pub.reg = { ecrit: st.ecrit === 'oui', jeu: st.jeu, mode: st.mode, vote: st.vote, chrono: st.jeu === 'espion' ? st.chronoE : st.chrono, roles: st.jeu === 'espion' ? { espion: st.nbE } : { undercover: st.nbU, mrwhite: st.nbMW } };
     return pub;
   }
@@ -2268,6 +2457,7 @@ function publier(pub) {
 function surPub(t) {
   const pub = t ? lireSur(t) : null;
   if (!pub) return;
+  if (Tavlo.actif && OL.pub && pub.phase === 'dist' && ['salon', 'fin'].includes(OL.pub.phase)) Tavlo.dire({ type: 'tavlo-partie' });
   OL.pub = pub;
   const c = pub.timer;
   OL.chrono = c ? { total: c.total, endAt: c.fin ? c.fin - Net.decalage() : null, remaining: c.reste || 0, rang: !c.fin } : null;
@@ -2332,7 +2522,7 @@ function vEnPartie() {
   if (hote) publier(pub);
   if (!pub) return topbar() + attente('Connexion', 'On rejoint la partie…');
   const ch = chatActif(pub);
-  if (hote && S.screen === 'reglages') return topbar(false, ch) + vReglages();
+  if (hote && (S.screen === 'reglages' || Tavlo.regl)) return topbar(false, ch) + vReglages();
   if (hote && S.screen === 'partie' && g.sub === 'gestion') return topbar(false, ch) + vGestion(g);
   const f = { salon: voSalon, dist: voDist, table: voTable, debat: voDebat, vote: voVote, elim: voElim, mw: voMW, fin: voFin }[pub.phase];
   const corps = OL.sub === 'lieu' ? hChoixLieu('Tu te dévoiles', `<button class="back" data-act="ol-retour">${I.left} Retour</button>`) : f ? f(pub, priv, hote) : '';
@@ -2347,7 +2537,7 @@ function bandeau(pub, hote) {
     : hote && S.attente.length && S.screen === 'partie' && pub.phase !== 'fin' ? `${S.attente.map(p => esc(p.name)).join(', ')} : en attente. Ouvre « Joueurs » pour faire entrer.` : '';
   return t ? `<p class="bandeau ${OL.perdu ? 'alerte' : ''}" role="status">${t}</p>` : '';
 }
-const sortie = hote => hote ? '<button class="link center danger" data-act="ol-fermer">Fermer la partie</button>' : '<button class="link center" data-act="ol-quitter">Quitter la partie</button>';
+const sortie = hote => Tavlo.actif ? '' : hote ? '<button class="link center danger" data-act="ol-fermer">Fermer la partie</button>' : '<button class="link center" data-act="ol-quitter">Quitter la partie</button>';
 function attente(haut, texte, plus, bas) {
   return `<section class="screen center pass">
     <p class="eyebrow">${haut}</p>
@@ -2363,6 +2553,7 @@ function hEtat(pub, ids, faits, ok, pas) {
 const lienPartie = () => location.origin + location.pathname + '#' + OL.code;
 
 function voSalon(pub, priv, hote) {
+  if (Tavlo.actif) return Tavlo.vueSalon(pub, hote);
   const n = pub.roster.length, r = pub.reg, esp = r && r.jeu === 'espion';
   const rows = pub.roster.map((p, i) => `<li class="prow">
       <span class="pnum">${pad2(i + 1)}</span>
@@ -2509,7 +2700,7 @@ function voFin(pub, priv, hote) {
   const f = pub.fin;
   return `<section class="screen">
     ${hFin({ kind: f.kind, qui: f.qui, jeu: pub.jeu, mission: pub.mission, history: f.history, players: pub.players, pts: f.pts })}
-    <div class="tools ${hote ? '' : 'un'}">
+    ${Tavlo.actif ? Tavlo.finMission(pub) : `    <div class="tools ${hote ? '' : 'un'}">
       <button class="tool" data-act="view" data-v="scores">${I.trophy}<span>Scores</span></button>
       ${hote ? `<button class="tool" data-act="to-joueurs">${I.users}<span>Salon</span></button>
       <button class="tool" data-act="to-reglages">${I.refresh}<span>Réglages</span></button>` : ''}
@@ -2517,11 +2708,11 @@ function voFin(pub, priv, hote) {
     ${hDiscussion(pub)}
     ${hote ? '' : sortie(false)}
   </section>
-  ${actions(hote ? `<button class="btn btn-primary" data-act="start" ${S.players.length < MINJ ? 'disabled' : ''}>Rejouer</button>` : '<button class="btn" disabled>En attente de l\'hôte</button>')}`;
+  ${actions(hote ? `<button class="btn btn-primary" data-act="start" ${S.players.length < MINJ ? 'disabled' : ''}>Rejouer</button>` : '<button class="btn" disabled>En attente de l\'hôte</button>')}`}`;
 }
 function sigEnLigne() {
   const pub = enLigne() ? makePub() : OL.pub || {}, v = pub.vote || {}, g = S.game;
-  return ['ol', OL.role, enLigne() ? S.screen : '', enLigne() && g ? g.sub : '', pub.phase, pub.mission, pub.round, pub.tour === OL.uid, OL.sub, pub.dist && pub.dist.id, OL.ouvert, OL.envoi.vu, v.id, v.stage, v.tie, OL.envoi.vote && OL.envoi.vote.id, pub.mw && pub.mw.stage].join('/');
+  return ['ol', OL.role, Tavlo.regl, enLigne() ? S.screen : '', enLigne() && g ? g.sub : '', pub.phase, pub.mission, pub.round, pub.tour === OL.uid, OL.sub, pub.dist && pub.dist.id, OL.ouvert, OL.envoi.vu, v.id, v.stage, v.tie, OL.envoi.vote && OL.envoi.vote.id, pub.mw && pub.mw.stage].join('/');
 }
 
 /* ───────── Actions ───────── */
@@ -2567,7 +2758,7 @@ vues = loadVues();
 S = hydrate(loadLocal());
 sanitize();
 fixRoles();
-{
+if (Tavlo.actif) { S = defaultState(); render(); Tavlo.demarrer(); } else {
   const sess = lireJson(KEY_OL), lien = codeDuLien();
   if (S.screen === 'enligne' || (S.screen === 'partie' && !S.game)) S.screen = 'accueil';
   if (lien && enLigneDispo()) S.screen = 'enligne';

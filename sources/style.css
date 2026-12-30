@@ -417,3 +417,6 @@ html.fige, html.fige body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
 }
+
+/* Dans Tavlo : le nom du jeu laisse la place aux boutons sur un téléphone étroit */
+@media (max-width: 460px) { .top.tavlo .logo { display: none; } .top.tavlo .top-actions { flex: 1; justify-content: space-between; } }

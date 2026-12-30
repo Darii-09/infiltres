@@ -4,7 +4,7 @@
    que seul son propriétaire peut lire. Les autres téléphones affichent pub + priv et renvoient
    leurs choix (vu, vote, mot, lieu) à l'hôte. */
 const CFG = window.INFILTRES_FIREBASE || null;
-const KEY_OL = 'infiltres2.enligne', KEY_NOM = 'infiltres2.nom';
+const KEY_OL = RANGE + 'enligne', KEY_NOM = 'infiltres2.nom';
 const enLigneDispo = () => !!CFG;
 const lireJson = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const ecrire = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} };
@@ -126,7 +126,7 @@ function sortirEnLigne(message) {
   try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
   S = hydrate(loadLocal()); sanitize(); S.screen = 'accueil'; modal = null;
   render();
-  if (message) toast(message);
+  if (message && !Tavlo.actif) toast(message);
 }
 /* Garde l'écran de l'hôte allumé : c'est lui qui fait avancer la partie */
 async function veiller() {
@@ -162,7 +162,7 @@ function surJoueurs(brut) {
     const p = { id, name: nomLibre(map[id].nom, connus.map(x => x.name)) };
     connus.push(p);
     if (g || S.players.length >= MAXJ) { S.attente.push(p); toast(`${p.name} attend d'entrer.`); }
-    else { S.players.push(p); toast(`${p.name} est arrivé.`); }
+    else { S.players.push(p); if (!Tavlo.actif) toast(`${p.name} est arrivé.`); }
   });
   connus.filter(p => !map[p.id]).forEach(p => {
     if (S.attente.some(x => x.id === p.id)) S.attente = S.attente.filter(x => x.id !== p.id);
@@ -231,6 +231,7 @@ function makePub() {
   const g = S.screen === 'partie' ? S.game : null, st = S.settings;
   const pub = { v: 2, missions: S.missions, scores: classement(), phase: g ? g.phase : 'salon', roster: S.players.map(p => ({ id: p.id, name: p.name })) };
   if (!g) {
+    if (Tavlo.actif && !Tavlo.attend) pub.arret = 1;
     pub.reg = { ecrit: st.ecrit === 'oui', jeu: st.jeu, mode: st.mode, vote: st.vote, chrono: st.jeu === 'espion' ? st.chronoE : st.chrono, roles: st.jeu === 'espion' ? { espion: st.nbE } : { undercover: st.nbU, mrwhite: st.nbMW } };
     return pub;
   }
@@ -278,6 +279,7 @@ function publier(pub) {
 function surPub(t) {
   const pub = t ? lireSur(t) : null;
   if (!pub) return;
+  if (Tavlo.actif && OL.pub && pub.phase === 'dist' && ['salon', 'fin'].includes(OL.pub.phase)) Tavlo.dire({ type: 'tavlo-partie' });
   OL.pub = pub;
   const c = pub.timer;
   OL.chrono = c ? { total: c.total, endAt: c.fin ? c.fin - Net.decalage() : null, remaining: c.reste || 0, rang: !c.fin } : null;
@@ -342,7 +344,7 @@ function vEnPartie() {
   if (hote) publier(pub);
   if (!pub) return topbar() + attente('Connexion', 'On rejoint la partie…');
   const ch = chatActif(pub);
-  if (hote && S.screen === 'reglages') return topbar(false, ch) + vReglages();
+  if (hote && (S.screen === 'reglages' || Tavlo.regl)) return topbar(false, ch) + vReglages();
   if (hote && S.screen === 'partie' && g.sub === 'gestion') return topbar(false, ch) + vGestion(g);
   const f = { salon: voSalon, dist: voDist, table: voTable, debat: voDebat, vote: voVote, elim: voElim, mw: voMW, fin: voFin }[pub.phase];
   const corps = OL.sub === 'lieu' ? hChoixLieu('Tu te dévoiles', `<button class="back" data-act="ol-retour">${I.left} Retour</button>`) : f ? f(pub, priv, hote) : '';
@@ -357,7 +359,7 @@ function bandeau(pub, hote) {
     : hote && S.attente.length && S.screen === 'partie' && pub.phase !== 'fin' ? `${S.attente.map(p => esc(p.name)).join(', ')} : en attente. Ouvre « Joueurs » pour faire entrer.` : '';
   return t ? `<p class="bandeau ${OL.perdu ? 'alerte' : ''}" role="status">${t}</p>` : '';
 }
-const sortie = hote => hote ? '<button class="link center danger" data-act="ol-fermer">Fermer la partie</button>' : '<button class="link center" data-act="ol-quitter">Quitter la partie</button>';
+const sortie = hote => Tavlo.actif ? '' : hote ? '<button class="link center danger" data-act="ol-fermer">Fermer la partie</button>' : '<button class="link center" data-act="ol-quitter">Quitter la partie</button>';
 function attente(haut, texte, plus, bas) {
   return `<section class="screen center pass">
     <p class="eyebrow">${haut}</p>
@@ -373,6 +375,7 @@ function hEtat(pub, ids, faits, ok, pas) {
 const lienPartie = () => location.origin + location.pathname + '#' + OL.code;
 
 function voSalon(pub, priv, hote) {
+  if (Tavlo.actif) return Tavlo.vueSalon(pub, hote);
   const n = pub.roster.length, r = pub.reg, esp = r && r.jeu === 'espion';
   const rows = pub.roster.map((p, i) => `<li class="prow">
       <span class="pnum">${pad2(i + 1)}</span>
@@ -519,7 +522,7 @@ function voFin(pub, priv, hote) {
   const f = pub.fin;
   return `<section class="screen">
     ${hFin({ kind: f.kind, qui: f.qui, jeu: pub.jeu, mission: pub.mission, history: f.history, players: pub.players, pts: f.pts })}
-    <div class="tools ${hote ? '' : 'un'}">
+    ${Tavlo.actif ? Tavlo.finMission(pub) : `    <div class="tools ${hote ? '' : 'un'}">
       <button class="tool" data-act="view" data-v="scores">${I.trophy}<span>Scores</span></button>
       ${hote ? `<button class="tool" data-act="to-joueurs">${I.users}<span>Salon</span></button>
       <button class="tool" data-act="to-reglages">${I.refresh}<span>Réglages</span></button>` : ''}
@@ -527,11 +530,11 @@ function voFin(pub, priv, hote) {
     ${hDiscussion(pub)}
     ${hote ? '' : sortie(false)}
   </section>
-  ${actions(hote ? `<button class="btn btn-primary" data-act="start" ${S.players.length < MINJ ? 'disabled' : ''}>Rejouer</button>` : '<button class="btn" disabled>En attente de l\'hôte</button>')}`;
+  ${actions(hote ? `<button class="btn btn-primary" data-act="start" ${S.players.length < MINJ ? 'disabled' : ''}>Rejouer</button>` : '<button class="btn" disabled>En attente de l\'hôte</button>')}`}`;
 }
 function sigEnLigne() {
   const pub = enLigne() ? makePub() : OL.pub || {}, v = pub.vote || {}, g = S.game;
-  return ['ol', OL.role, enLigne() ? S.screen : '', enLigne() && g ? g.sub : '', pub.phase, pub.mission, pub.round, pub.tour === OL.uid, OL.sub, pub.dist && pub.dist.id, OL.ouvert, OL.envoi.vu, v.id, v.stage, v.tie, OL.envoi.vote && OL.envoi.vote.id, pub.mw && pub.mw.stage].join('/');
+  return ['ol', OL.role, Tavlo.regl, enLigne() ? S.screen : '', enLigne() && g ? g.sub : '', pub.phase, pub.mission, pub.round, pub.tour === OL.uid, OL.sub, pub.dist && pub.dist.id, OL.ouvert, OL.envoi.vu, v.id, v.stage, v.tie, OL.envoi.vote && OL.envoi.vote.id, pub.mw && pub.mw.stage].join('/');
 }
 
 /* ───────── Actions ───────── */
@@ -577,7 +580,7 @@ vues = loadVues();
 S = hydrate(loadLocal());
 sanitize();
 fixRoles();
-{
+if (Tavlo.actif) { S = defaultState(); render(); Tavlo.demarrer(); } else {
   const sess = lireJson(KEY_OL), lien = codeDuLien();
   if (S.screen === 'enligne' || (S.screen === 'partie' && !S.game)) S.screen = 'accueil';
   if (lien && enLigneDispo()) S.screen = 'enligne';

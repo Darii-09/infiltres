@@ -5,8 +5,10 @@ const DATA = JSON.parse(document.getElementById('data-paires').textContent);
 const CATS = DATA.cats;
 const LIST = DATA.pairs; // [catIndex, motA, motB, difficile]
 const LIEUX = JSON.parse(document.getElementById('data-lieux').textContent);
-const KEY = 'infiltres2.local';        // soirée « un seul téléphone »
-const KEY_HOTE = 'infiltres2.hote';    // soirée en ligne, sur le téléphone de l'hôte
+// Dans Tavlo (voir tavlo.js), la partie et les réglages sont rangés à part : ils ne se mélangent pas à ceux de La Table
+const DANS_TAVLO = window.parent !== window && /[?&]tavlo\b/.test(location.search), RANGE = DANS_TAVLO ? 'infiltres2.tavlo.' : 'infiltres2.';
+const KEY = RANGE + 'local';        // soirée « un seul téléphone »
+const KEY_HOTE = RANGE + 'hote';    // soirée en ligne, sur le téléphone de l'hôte
 const KEY_VUES = 'infiltres2.vues';    // paires et lieux déjà joués
 const KEY_AMB = 'infiltres2.ambiance';
 const MINJ = 3, MAXJ = 20;
@@ -49,6 +51,7 @@ const I = {
   right: SVG('<path d="m9 6 6 6-6 6"/>'),
   phone: SVG('<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'),
   phones: SVG('<rect x="2.5" y="5" width="8" height="15" rx="1.6"/><rect x="13.5" y="5" width="8" height="15" rx="1.6"/><path d="M6 17h1M17 17h1"/>'),
+  regl: SVG('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'),
   bulle: SVG('<path d="M4 5h16v11H10l-4.5 4V16H4z"/>'),
   share: SVG('<path d="M12 15V3M8 6.5 12 3l4 3.5M5 11v8a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-8"/>')
 };
@@ -96,8 +99,10 @@ function suggestRoles(n, mwOn) {
   mw = Math.min(mw, total);
   return { u: total - mw, mw };
 }
-function fixRoles() {
-  const st = S.settings, n = S.players.length, max = maxIntrus(n);
+/* Dans Tavlo, on règle avant que tout le monde soit entré : on compte les gens du salon */
+const effectif = () => Tavlo.actif && enLigne() ? Tavlo.combien() : S.players.length;
+function fixRoles(n = effectif()) {
+  const st = S.settings, max = maxIntrus(n);
   st.nbE = st.autoE ? Math.min(max, n >= 8 ? 2 : 1) : Math.max(1, Math.min(st.nbE, max));
   if (st.auto) { const r = suggestRoles(n, st.mwOn); st.nbU = r.u; st.nbMW = r.mw; return; }
   st.nbMW = st.mwOn ? Math.max(1, Math.min(st.nbMW, max)) : 0;
@@ -192,7 +197,7 @@ function remettre(quoi) {
 /* ───────── Déroulement ───────── */
 function startGame() {
   if (S.players.length < MINJ) return;
-  fixRoles();
+  fixRoles(S.players.length);
   const st = S.settings, espion = st.jeu === 'espion';
   const pair = tirer(st.jeu);
   const role = {};
@@ -402,10 +407,11 @@ function updateClock() {
 const MENU = /^\/infiltres\//.test(location.pathname) ? '../' : '';   // le menu « La Table », quand le site est à sa place
 function topbar(gestion, chat) {
   const nuit = document.documentElement.getAttribute('data-ambiance') === 'nuit';
-  return `<header class="top">
+  return `<header class="top ${Tavlo.actif ? 'tavlo' : ''}">
     <p class="logo">INFILTRÉ<b>S</b></p>
     <nav class="top-actions" aria-label="Menu">
       ${gestion ? `<button class="icon" data-act="sub" data-sub="gestion" aria-label="Ajouter ou retirer un joueur">${I.users}</button>` : ''}
+      ${Tavlo.actif && enLigne() && !Tavlo.regl && S.screen === 'partie' ? `<button class="icon" data-act="tavlo-reglages" aria-label="Réglages">${I.regl}</button>` : ''}
       ${chat ? `<button class="icon chat-b" data-act="chat-ouvrir" aria-label="Ouvrir la discussion">${I.bulle}<span class="bulle" data-chat-n hidden></span></button>` : ''}
       <button class="icon" data-act="view" data-v="scores" aria-label="Scores de la soirée">${I.trophy}</button>
       <button class="icon" data-act="view" data-v="regles" aria-label="Règles du jeu">${I.help}</button>
@@ -483,7 +489,7 @@ function stepper(key, val, min, max, label) {
 }
 function vReglages() {
   fixRoles();
-  const st = S.settings, n = S.players.length, max = maxIntrus(n), espion = st.jeu === 'espion', ol = enLigne();
+  const st = S.settings, n = effectif(), max = maxIntrus(n), espion = st.jeu === 'espion', ol = enLigne(), T = Tavlo.actif, enMission = T && enCours();
   const civ = espion ? n - st.nbE : n - st.nbU - st.nbMW;
   const auto = espion ? st.autoE : st.auto;
   const roles = espion
@@ -513,9 +519,10 @@ function vReglages() {
   }
   const chrono = espion ? st.chronoE : st.chrono;
   return `<section class="screen">
-    <button class="back" data-act="goto" data-s="${ol ? 'salon' : 'joueurs'}">${I.left} ${ol ? 'Salon' : 'Joueurs'}</button>
+    ${T ? `<button class="back" data-act="tavlo-fermer">${I.left} Retour</button>` : `<button class="back" data-act="goto" data-s="${ol ? 'salon' : 'joueurs'}">${I.left} ${ol ? 'Salon' : 'Joueurs'}</button>`}
     <p class="eyebrow">Mission ${S.missions + 1} · ${plural(n, 'agent', 'agents')}</p>
     <h1 class="title sm">Réglages</h1>
+    ${enMission ? '<p class="note">La mission continue. Ces réglages serviront à la suivante.</p>' : ''}
 
     <div class="group">
       <h2 class="label">Jeu</h2>
@@ -544,9 +551,9 @@ function vReglages() {
     </div>
 
     ${ol ? `<div class="group">
-      <h2 class="label">Où êtes-vous ?</h2>
-      ${seg('ecrit', [['oui', 'À distance'], ['non', 'Ensemble']])}
-      <p class="hint">${st.ecrit === 'non' ? 'Vous êtes dans la même pièce : tout se dit à voix haute, sans chat.' : espion ? 'Vous posez vos questions et répondez dans le chat.' : 'Chacun écrit son indice à son tour, puis vous discutez dans le chat.'}</p>
+      <h2 class="label">${T ? 'Les indices' : 'Où êtes-vous ?'}</h2>
+      ${seg('ecrit', T ? [['oui', 'Écrits'], ['non', 'À voix haute']] : [['oui', 'À distance'], ['non', 'Ensemble']])}
+      <p class="hint">${T && st.ecrit === 'non' ? 'Tout se dit à voix haute : dans la même pièce, ou avec la voix de Tavlo.' : st.ecrit === 'non' ? 'Vous êtes dans la même pièce : tout se dit à voix haute, sans chat.' : espion ? 'Vous posez vos questions et répondez dans le chat.' : 'Chacun écrit son indice à son tour, puis vous discutez dans le chat.'}</p>
     </div>` : ''}
 
     <div class="group">
@@ -563,7 +570,7 @@ function vReglages() {
 
     <div class="group">${mots}</div>
   </section>
-  ${actions(`<button class="btn btn-primary" data-act="start" ${n < MINJ ? 'disabled' : ''}>${n < MINJ ? `Encore ${plural(MINJ - n, 'joueur', 'joueurs')}` : espion ? 'Distribuer le lieu' : 'Distribuer les mots'}</button>`)}`;
+  ${T ? actions(enMission ? '<button class="btn btn-primary" data-act="tavlo-fermer">Revenir à la mission</button>' : '<button class="btn btn-primary" data-act="tavlo-rejouer">Rejouer avec ces réglages</button>') : actions(`<button class="btn btn-primary" data-act="start" ${n < MINJ ? 'disabled' : ''}>${n < MINJ ? `Encore ${plural(MINJ - n, 'joueur', 'joueurs')}` : espion ? 'Distribuer le lieu' : 'Distribuer les mots'}</button>`)}`;
 }
 
 /* d : { nom, role, mot, jeu }. mode : 'anim' (se déclassifie) ou 'hold' (maintenir pour lire) */
@@ -979,6 +986,7 @@ function render() {
   HOLD = null;
   let html;
   if (OL.role) html = vEnPartie();
+  else if (Tavlo.actif) html = Tavlo.vueAttente();
   else {
     const g = G();
     if (S.screen === 'partie' && !g) S.screen = 'joueurs';
@@ -1083,7 +1091,7 @@ const A = {
     render();
   },
   step(d) {
-    const st = S.settings, max = maxIntrus(S.players.length);
+    const st = S.settings, max = maxIntrus(effectif());
     if (d.k === 'nbE') { st.autoE = false; st.nbE = Math.max(1, Math.min(max, st.nbE + +d.d)); return render(); }
     st.auto = false;
     if (d.k === 'nbU') st.nbU = Math.max(st.mwOn ? 0 : 1, Math.min(max - st.nbMW, st.nbU + +d.d));
@@ -1091,7 +1099,7 @@ const A = {
     render();
   },
   'toggle-mw'() {
-    const st = S.settings, max = maxIntrus(S.players.length);
+    const st = S.settings, max = maxIntrus(effectif());
     st.mwOn = !st.mwOn;
     if (!st.auto) {
       if (st.mwOn) { st.nbMW = 1; if (st.nbU + 1 > max) st.nbU = Math.max(0, max - 1); }

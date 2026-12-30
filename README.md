@@ -9,3 +9,5 @@ Un jeu de mots secrets et d'infiltrés, de 3 à 20 joueurs, sur un seul téléph
 Le site est à la racine (`index.html`, `net.js`, `config.js`). `config.js` contient la configuration web Firebase, qui est publique par nature : ce sont les règles de `sources/regles-firebase.json` qui protègent les parties.
 
 Pour modifier le site : `cd sources && npm install && npm run build`.
+
+Dans Tavlo (`?tavlo`), `sources/tavlo.js` reçoit le prénom, le chef et les réglages : la partie s'ouvre et se rejoint toute seule, sans code.
